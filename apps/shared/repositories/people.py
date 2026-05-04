@@ -35,6 +35,7 @@ class ColaboradorRepository:
                 Q(nome__icontains=normalized)
                 | Q(email__icontains=normalized)
                 | Q(login_ad__icontains=normalized)
+                | Q(login_totvs__icontains=normalized)
             )
             .order_by("nome")[:limit]
         )

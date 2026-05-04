@@ -5,6 +5,7 @@ class Colaborador(models.Model):
     nome = models.CharField(max_length=255)
     email = models.EmailField(blank=True, null=True)
     login_ad = models.CharField(max_length=150, blank=True, null=True)
+    login_totvs = models.CharField(max_length=150, blank=True, null=True)
     departamento = models.CharField(max_length=255, blank=True, null=True)
     gestor = models.CharField(max_length=255, blank=True, null=True)
     ativo = models.BooleanField(default=True)

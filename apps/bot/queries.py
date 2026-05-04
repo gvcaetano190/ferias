@@ -122,3 +122,37 @@ class BotQueryService:
             "gestor_nome": colab.gestor,
             "gestor_email": gestor_email
         }
+
+    def ultima_sincronizacao(self) -> dict:
+        from apps.block.models import BlockProcessing, BlockVerificationRun
+        from apps.people.models import SyncLog
+
+        hoje = date.today()
+        last_sync = SyncLog.objects.filter(tipo_sync="django_planilha").order_by("-created_at").first()
+        last_verification = BlockVerificationRun.objects.order_by("-started_at").first()
+        processings = list(
+            BlockProcessing.objects.filter(
+                executado_em__date=hoje,
+                acao__in=["BLOQUEIO", "DESBLOQUEIO"],
+            ).order_by("executado_em", "id")
+        )
+
+        return {
+            "sync": last_sync,
+            "verification": last_verification,
+            "bloqueados": [
+                p.usuario_ad or str(p.colaborador_id)
+                for p in processings
+                if p.acao == "BLOQUEIO" and p.resultado == "SUCESSO"
+            ],
+            "desbloqueados": [
+                p.usuario_ad or str(p.colaborador_id)
+                for p in processings
+                if p.acao == "DESBLOQUEIO" and p.resultado == "SUCESSO"
+            ],
+            "erros": [
+                f"{p.usuario_ad or p.colaborador_id}: {p.mensagem or 'Erro sem detalhe.'}"
+                for p in processings
+                if p.resultado == "ERRO"
+            ],
+        }

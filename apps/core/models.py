@@ -10,6 +10,18 @@ class OperationalSettings(models.Model):
     company_name = models.CharField(max_length=120, default="Sistema de Controle de Férias")
     auto_start_scheduler_with_server = models.BooleanField(default=False)
     google_sheets_url = models.URLField(blank=True)
+    ad_server = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Servidor/controlador de dominio usado pelos scripts do Active Directory. Exemplo: dc01.empresa.local",
+    )
+    ad_vpn_group = models.CharField(
+        max_length=255,
+        default="Printi_Acesso",
+        help_text="Nome do grupo AD usado para identificar o acesso VPN.",
+    )
+    ninja_base_url = models.URLField(blank=True, default="https://app.ninjarmm.com")
+    ninja_credential_key = models.CharField(max_length=120, blank=True, unique=True)
     sync_enabled = models.BooleanField(default=True)
     cache_minutes = models.PositiveIntegerField(default=60)
     onetimesecret_enabled = models.BooleanField(default=True)
@@ -29,6 +41,8 @@ class OperationalSettings(models.Model):
             self.allowed_systems = list(settings.DEFAULT_ACCESS_SYSTEMS)
         if not self.google_sheets_url:
             self.google_sheets_url = settings.GOOGLE_SHEETS_URL
+        if not self.ad_vpn_group:
+            self.ad_vpn_group = "Printi_Acesso"
         super().save(*args, **kwargs)
 
     @classmethod
@@ -36,6 +50,8 @@ class OperationalSettings(models.Model):
         defaults = {
             "company_name": "Sistema de Controle de Férias",
             "google_sheets_url": settings.GOOGLE_SHEETS_URL,
+            "ad_server": "",
+            "ad_vpn_group": "Printi_Acesso",
             "sync_enabled": True,
             "cache_minutes": 60,
             "onetimesecret_enabled": True,

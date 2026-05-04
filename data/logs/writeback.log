@@ -1,0 +1,813 @@
+
+2026-04-29 20:38:24,130 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=teste infra usuario_ad=teste-infra email=teste.infra@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'} mes_ref=4 ano_ref=2026
+2026-04-29 20:38:24,130 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=teste infra email=teste.infra@printi.com.br login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'}
+2026-04-29 20:38:25,419 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-29 20:38:25,652 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=15 nome=teste infra email=teste.infra@printi.com.br login=
+2026-04-29 20:38:25,652 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=15 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-04-29 20:38:25,652 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=15 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-04-29 20:38:25,652 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=15 coluna=TOTVS valor_original=BLOQUEADO valor_final=Bloqueado
+2026-04-29 20:38:25,878 [INFO] apps.shared.services.sheets_writeback: Status de 'teste infra' atualizado na aba 'ABRIL 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'}
+2026-04-29 20:38:25,879 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=teste infra sucesso=True
+2026-04-30 05:10:13,583 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS email=andressa.santos@printi.com.br login=andressa.santos mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-04-30 05:10:15,088 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 05:10:15,328 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=3 nome=andressa paolla de lima franca santos email=andressa.santos@printi.com.br login=
+2026-04-30 05:10:15,328 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=3 coluna=TOTVS valor_original=NP valor_final=np
+2026-04-30 05:10:15,567 [INFO] apps.shared.services.sheets_writeback: Status de 'ANDRESSA PAOLLA DE LIMA FRANCA SANTOS' atualizado na aba 'ABRIL 2026': {'TOTVS': 'NP'}
+2026-04-30 05:20:17,085 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS usuario_ad=andressa.santos email=andressa.santos@printi.com.br acao=DESBLOQUEIO atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'} mes_ref=4 ano_ref=2026
+2026-04-30 05:20:17,085 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS email=andressa.santos@printi.com.br login=andressa.santos mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-04-30 05:20:20,408 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 05:20:20,837 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=3 nome=andressa paolla de lima franca santos email=andressa.santos@printi.com.br login=
+2026-04-30 05:20:20,837 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=3 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-04-30 05:20:20,837 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=3 coluna=VPN valor_original=LIBERADA valor_final=Liberado
+2026-04-30 05:20:21,172 [INFO] apps.shared.services.sheets_writeback: Status de 'ANDRESSA PAOLLA DE LIMA FRANCA SANTOS' atualizado na aba 'ABRIL 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-04-30 05:20:21,172 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS sucesso=True
+2026-04-30 05:20:21,188 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=teste infra usuario_ad=teste-infra email=teste.infra@printi.com.br acao=DESBLOQUEIO atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'} mes_ref=4 ano_ref=2026
+2026-04-30 05:20:21,188 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=teste infra email=teste.infra@printi.com.br login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'}
+2026-04-30 05:20:21,824 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 05:20:22,061 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=15 nome=teste infra email=teste.infra@printi.com.br login=
+2026-04-30 05:20:22,061 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=15 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-04-30 05:20:22,061 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=15 coluna=VPN valor_original=LIBERADA valor_final=Liberado
+2026-04-30 05:20:22,061 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=15 coluna=TOTVS valor_original=LIBERADO valor_final=Liberado
+2026-04-30 05:20:22,316 [INFO] apps.shared.services.sheets_writeback: Status de 'teste infra' atualizado na aba 'ABRIL 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'}
+2026-04-30 05:20:22,316 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=teste infra sucesso=True
+2026-04-30 09:06:03,488 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=EMERSON SOUSA COSTA email=emerson.costa@printi.com.br login=emerson.costa mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-04-30 09:06:05,108 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 09:06:05,384 [INFO] apps.shared.services.sheets_writeback: Aba 'ABRIL 2026' ignorada: sem colunas de identificacao conhecidas.
+2026-04-30 09:06:05,384 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=EMERSON SOUSA COSTA email=emerson.costa@printi.com.br login=emerson.costa
+2026-04-30 09:06:07,440 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=CLENAIR CEPRIANO RIBEIRO VIDAL email=clenair.vidal@printi.com.br login=clenair.vidal mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-04-30 09:06:07,937 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 09:06:08,200 [INFO] apps.shared.services.sheets_writeback: Aba 'ABRIL 2026' ignorada: sem colunas de identificacao conhecidas.
+2026-04-30 09:06:08,201 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=CLENAIR CEPRIANO RIBEIRO VIDAL email=clenair.vidal@printi.com.br login=clenair.vidal
+2026-04-30 09:06:08,210 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=CLENAIR CEPRIANO RIBEIRO VIDAL email=clenair.vidal@printi.com.br login=clenair.vidal mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-04-30 09:06:08,696 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 09:06:09,019 [INFO] apps.shared.services.sheets_writeback: Aba 'ABRIL 2026' ignorada: sem colunas de identificacao conhecidas.
+2026-04-30 09:06:09,021 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=CLENAIR CEPRIANO RIBEIRO VIDAL email=clenair.vidal@printi.com.br login=clenair.vidal
+2026-04-30 09:06:10,735 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ITALO MICHEL DO NASCIMENTO SILVA email=italo.silva@printi.com.br login=italo.silva mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'BLOQUEADO'}
+2026-04-30 09:06:11,219 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 09:06:11,473 [INFO] apps.shared.services.sheets_writeback: Aba 'ABRIL 2026' ignorada: sem colunas de identificacao conhecidas.
+2026-04-30 09:06:11,473 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=ITALO MICHEL DO NASCIMENTO SILVA email=italo.silva@printi.com.br login=italo.silva
+2026-04-30 09:06:13,075 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=NATALIA GOMES DA SILVA email=nataliag.silva@printi.com.br login=nataliag.silva mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-04-30 09:06:13,586 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 09:06:13,842 [INFO] apps.shared.services.sheets_writeback: Aba 'ABRIL 2026' ignorada: sem colunas de identificacao conhecidas.
+2026-04-30 09:06:13,842 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=NATALIA GOMES DA SILVA email=nataliag.silva@printi.com.br login=nataliag.silva
+2026-04-30 09:10:52,914 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS usuario_ad=andressa.santos email=andressa.santos@printi.com.br acao=DESBLOQUEIO atualizacoes={'TOTVS': 'LIBERADO'} mes_ref=4 ano_ref=2026
+2026-04-30 09:10:52,915 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS email=andressa.santos@printi.com.br login=andressa.santos mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'LIBERADO'}
+2026-04-30 09:10:54,361 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 09:10:54,637 [INFO] apps.shared.services.sheets_writeback: Aba 'ABRIL 2026' ignorada: sem colunas de identificacao conhecidas.
+2026-04-30 09:10:54,637 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS email=andressa.santos@printi.com.br login=andressa.santos
+2026-04-30 09:10:54,637 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS sucesso=False
+2026-04-30 09:14:30,422 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ANDRESSA PAOLLA DE LIMA FRANCA SANTOS email=andressa.santos@printi.com.br login=andressa.santos mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'}
+2026-04-30 09:14:32,050 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-04-30 09:14:32,304 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=3 nome=andressa paolla de lima franca santos email= login=
+2026-04-30 09:14:32,304 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=3 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-04-30 09:14:32,304 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=3 coluna=VPN valor_original=LIBERADA valor_final=Liberado
+2026-04-30 09:14:32,304 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=3 coluna=TOTVS valor_original=LIBERADO valor_final=Liberado
+2026-04-30 09:14:32,589 [INFO] apps.shared.services.sheets_writeback: Status de 'ANDRESSA PAOLLA DE LIMA FRANCA SANTOS' atualizado na aba 'ABRIL 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'}
+2026-05-01 05:10:13,887 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=EMERSON SOUSA COSTA email=emerson.costa@printi.com.br login=emerson.costa mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-05-01 05:10:16,941 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-01 05:10:17,306 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=12 nome=emerson sousa costa email= login=
+2026-05-01 05:10:17,306 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=12 coluna=TOTVS valor_original=NP valor_final=np
+2026-05-01 05:10:17,705 [INFO] apps.shared.services.sheets_writeback: Status de 'EMERSON SOUSA COSTA' atualizado na aba 'ABRIL 2026': {'TOTVS': 'NP'}
+2026-05-01 05:10:17,721 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=CLENAIR CEPRIANO RIBEIRO VIDAL email=clenair.vidal@printi.com.br login=clenair.vidal mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-01 05:10:18,231 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-01 05:10:18,538 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=4 nome=clenair cepriano ribeiro vidal email= login=
+2026-05-01 05:10:18,538 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=4 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-01 05:10:18,538 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=4 coluna=VPN valor_original=NP valor_final=np
+2026-05-01 05:10:19,056 [INFO] apps.shared.services.sheets_writeback: Status de 'CLENAIR CEPRIANO RIBEIRO VIDAL' atualizado na aba 'ABRIL 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-01 05:10:19,056 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=CLENAIR CEPRIANO RIBEIRO VIDAL email=clenair.vidal@printi.com.br login=clenair.vidal mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-05-01 05:10:19,596 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-01 05:10:19,866 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=4 nome=clenair cepriano ribeiro vidal email= login=
+2026-05-01 05:10:19,866 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=4 coluna=TOTVS valor_original=NP valor_final=np
+2026-05-01 05:10:20,105 [INFO] apps.shared.services.sheets_writeback: Status de 'CLENAIR CEPRIANO RIBEIRO VIDAL' atualizado na aba 'ABRIL 2026': {'TOTVS': 'NP'}
+2026-05-01 05:10:20,121 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ITALO MICHEL DO NASCIMENTO SILVA email=italo.silva@printi.com.br login=italo.silva mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'BLOQUEADO'}
+2026-05-01 05:10:20,677 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-01 05:10:20,932 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=13 nome=italo michel do nascimento silva email= login=
+2026-05-01 05:10:20,932 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=13 coluna=TOTVS valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-01 05:10:21,155 [INFO] apps.shared.services.sheets_writeback: Status de 'ITALO MICHEL DO NASCIMENTO SILVA' atualizado na aba 'ABRIL 2026': {'TOTVS': 'BLOQUEADO'}
+2026-05-01 05:10:21,186 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=NATALIA GOMES DA SILVA email=nataliag.silva@printi.com.br login=nataliag.silva mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-05-01 05:10:21,648 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-01 05:10:21,902 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=7 nome=natalia gomes da silva email= login=
+2026-05-01 05:10:21,902 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=7 coluna=TOTVS valor_original=NP valor_final=np
+2026-05-01 05:10:22,141 [INFO] apps.shared.services.sheets_writeback: Status de 'NATALIA GOMES DA SILVA' atualizado na aba 'ABRIL 2026': {'TOTVS': 'NP'}
+2026-05-04 11:52:38,120 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ALESSANDRO FAGUNDES COSTA email=alessandro.costa@printi.com.br login=alessandro.costa mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-05-04 11:52:39,689 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:39,970 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=15 nome=alessandro fagundes costa email=alessandro.costa@printi.com.br login=
+2026-05-04 11:52:39,970 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=15 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:39,970 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=15 coluna=VPN valor_original=LIBERADA valor_final=Liberado
+2026-05-04 11:52:40,230 [INFO] apps.shared.services.sheets_writeback: Status de 'ALESSANDRO FAGUNDES COSTA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-05-04 11:52:40,785 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ALEXANDRE BALBINO DA SILVA email=alexandreb.silva@printi.com.br login=alexandreb.silva mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:52:41,308 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:41,569 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=11 nome=alexandre balbino da silva email=alexandreb.silva@printi.com.br login=
+2026-05-04 11:52:41,569 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=11 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:52:41,569 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=11 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:52:41,792 [INFO] apps.shared.services.sheets_writeback: Status de 'ALEXANDRE BALBINO DA SILVA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:52:42,365 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=DIEGO AUGUSTO LIMA DOS SANTOS email=diego.santos@printi.com.br login=diego.santos mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-05-04 11:52:42,831 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:43,063 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=19 nome=diego augusto lima dos santos email=diego.santos@printi.com.br login=
+2026-05-04 11:52:43,063 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=19 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:43,063 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=19 coluna=VPN valor_original=LIBERADA valor_final=Liberado
+2026-05-04 11:52:43,302 [INFO] apps.shared.services.sheets_writeback: Status de 'DIEGO AUGUSTO LIMA DOS SANTOS' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-05-04 11:52:43,891 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=EDERSON CLAUDIO DORE email=ederson.dore@printi.com.br login=ederson.dore mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:44,345 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:44,594 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=14 nome=ederson claudio dore email=ederson.dore@printi.com.br login=
+2026-05-04 11:52:44,594 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:44,594 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:52:44,809 [INFO] apps.shared.services.sheets_writeback: Status de 'EDERSON CLAUDIO DORE' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:45,369 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=FRANCISCO VILANOVA BERNARDINO email=francisco.bernardino@printi.com.br login=francisco.bernardino mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:45,863 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:46,094 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=20 nome=francisco vilanova bernardino email=francisco.bernardino@printi.com.br login=
+2026-05-04 11:52:46,094 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=20 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:46,094 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=20 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:52:46,366 [INFO] apps.shared.services.sheets_writeback: Status de 'FRANCISCO VILANOVA BERNARDINO' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:46,923 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=JULIANA GONCALVES BRAGA LOPES email=juliana.lopes@printi.com.br login=juliana.lopes mes_ref=5 ano_ref=2026 atualizacoes={'TOTVS': 'NP'}
+2026-05-04 11:52:47,400 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:47,648 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=4 nome=juliana goncalves braga lopes email=juliana.lopes@printi.com.br login=
+2026-05-04 11:52:47,648 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=4 coluna=TOTVS valor_original=NP valor_final=np
+2026-05-04 11:52:47,883 [INFO] apps.shared.services.sheets_writeback: Status de 'JULIANA GONCALVES BRAGA LOPES' atualizado na aba 'MAIO 2026': {'TOTVS': 'NP'}
+2026-05-04 11:52:48,502 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=LAYANIE MELO ALMEIDA email=layanie.almeida@printi.com.br login=layanie.almeida mes_ref=5 ano_ref=2026 atualizacoes={'TOTVS': 'LIBERADO'}
+2026-05-04 11:52:49,124 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:49,392 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=6 nome=layanie melo almeida email=layanie.almeida@printi.com.br login=
+2026-05-04 11:52:49,392 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=6 coluna=TOTVS valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:49,620 [INFO] apps.shared.services.sheets_writeback: Status de 'LAYANIE MELO ALMEIDA' atualizado na aba 'MAIO 2026': {'TOTVS': 'LIBERADO'}
+2026-05-04 11:52:50,177 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=RONIPETICON ALVES DE SOUZA email=ronipeticon.souza@printi.com.br login=ronipeticon.souza mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:50,664 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:50,899 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=18 nome=ronipeticon alves de souza email=ronipeticon.souza@printi.com.br login=
+2026-05-04 11:52:50,899 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=18 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:50,899 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=18 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:52:51,153 [INFO] apps.shared.services.sheets_writeback: Status de 'RONIPETICON ALVES DE SOUZA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:51,702 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=STEFANIE DA COSTA DE CAMARGO email=stefanie.camargo@printi.com.br login=stefanie.camargo mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:52,177 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:52,443 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=13 nome=stefanie da costa de camargo email=stefanie.camargo@printi.com.br login=
+2026-05-04 11:52:52,443 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=13 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:52,443 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=13 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:52:52,655 [INFO] apps.shared.services.sheets_writeback: Status de 'STEFANIE DA COSTA DE CAMARGO' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:53,189 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=VANDEILDO GARCES DE OLIVEIRA email=vandeildo.oliveira@printi.com.br login=vandeildo.oliveira mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:52:53,639 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:52:53,899 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=17 nome=vandeildo garces de oliveira email=vandeildo.oliveira@printi.com.br login=
+2026-05-04 11:52:53,899 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=17 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 11:52:53,899 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=17 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:52:54,134 [INFO] apps.shared.services.sheets_writeback: Status de 'VANDEILDO GARCES DE OLIVEIRA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 11:55:22,066 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=ALESSANDRO FAGUNDES COSTA usuario_ad=alessandro.costa email=alessandro.costa@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:22,066 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=ALESSANDRO FAGUNDES COSTA email=alessandro.costa@printi.com.br login=alessandro.costa mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:23,718 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:24,015 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=15 nome=alessandro fagundes costa email=alessandro.costa@printi.com.br login=
+2026-05-04 11:55:24,015 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=15 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:24,015 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=15 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:24,385 [INFO] apps.shared.services.sheets_writeback: Status de 'ALESSANDRO FAGUNDES COSTA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:24,385 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=ALESSANDRO FAGUNDES COSTA sucesso=True
+2026-05-04 11:55:24,405 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=CLEITON FELIPE MILKIEWICZ DE PAULA MATTOS usuario_ad=cleiton.mattos email=cleiton.mattos@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:24,405 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=CLEITON FELIPE MILKIEWICZ DE PAULA MATTOS email=cleiton.mattos@printi.com.br login=cleiton.mattos mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:24,891 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:25,221 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=7 nome=cleiton felipe milkiewicz de paula mattos email=cleiton.mattos@printi.com.br login=
+2026-05-04 11:55:25,221 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=7 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:25,221 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=7 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:55:25,547 [INFO] apps.shared.services.sheets_writeback: Status de 'CLEITON FELIPE MILKIEWICZ DE PAULA MATTOS' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:25,547 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=CLEITON FELIPE MILKIEWICZ DE PAULA MATTOS sucesso=True
+2026-05-04 11:55:25,567 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=DIEGO AUGUSTO LIMA DOS SANTOS usuario_ad=diego.santos email=diego.santos@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:25,568 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=DIEGO AUGUSTO LIMA DOS SANTOS email=diego.santos@printi.com.br login=diego.santos mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:26,128 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:26,488 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=19 nome=diego augusto lima dos santos email=diego.santos@printi.com.br login=
+2026-05-04 11:55:26,489 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=19 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:26,489 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=19 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:26,714 [INFO] apps.shared.services.sheets_writeback: Status de 'DIEGO AUGUSTO LIMA DOS SANTOS' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:26,714 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=DIEGO AUGUSTO LIMA DOS SANTOS sucesso=True
+2026-05-04 11:55:26,733 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=DIEGO BIASI PEDROSA usuario_ad=diego.pedrosa email=diego.pedrosa@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:26,733 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=DIEGO BIASI PEDROSA email=diego.pedrosa@printi.com.br login=diego.pedrosa mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:27,264 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:27,528 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=5 nome=diego biasi pedrosa email=diego.pedrosa@printi.com.br login=
+2026-05-04 11:55:27,528 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=5 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:27,528 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=5 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:27,802 [INFO] apps.shared.services.sheets_writeback: Status de 'DIEGO BIASI PEDROSA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:27,802 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=DIEGO BIASI PEDROSA sucesso=True
+2026-05-04 11:55:27,823 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=DIEGO LUIS MOURA NABEIRO usuario_ad=diego.nabeiro email=diego.nabeiro@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:27,823 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=DIEGO LUIS MOURA NABEIRO email=diego.nabeiro@printi.com.br login=diego.nabeiro mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:28,324 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:28,578 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=10 nome=diego luis moura nabeiro email=diego.nabeiro@printi.com.br login=
+2026-05-04 11:55:28,578 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=10 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:28,578 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=10 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:28,866 [INFO] apps.shared.services.sheets_writeback: Status de 'DIEGO LUIS MOURA NABEIRO' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:28,866 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=DIEGO LUIS MOURA NABEIRO sucesso=True
+2026-05-04 11:55:28,881 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=EDERSON CLAUDIO DORE usuario_ad=ederson.dore email=ederson.dore@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:28,882 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=EDERSON CLAUDIO DORE email=ederson.dore@printi.com.br login=ederson.dore mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:29,348 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:29,657 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=14 nome=ederson claudio dore email=ederson.dore@printi.com.br login=
+2026-05-04 11:55:29,657 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:29,657 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:55:29,883 [INFO] apps.shared.services.sheets_writeback: Status de 'EDERSON CLAUDIO DORE' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:29,883 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=EDERSON CLAUDIO DORE sucesso=True
+2026-05-04 11:55:29,899 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=FRANCISCO VILANOVA BERNARDINO usuario_ad=francisco.bernardino email=francisco.bernardino@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:29,899 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=FRANCISCO VILANOVA BERNARDINO email=francisco.bernardino@printi.com.br login=francisco.bernardino mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:30,539 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:30,831 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=20 nome=francisco vilanova bernardino email=francisco.bernardino@printi.com.br login=
+2026-05-04 11:55:30,831 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=20 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:30,831 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=20 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:55:31,080 [INFO] apps.shared.services.sheets_writeback: Status de 'FRANCISCO VILANOVA BERNARDINO' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:31,081 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=FRANCISCO VILANOVA BERNARDINO sucesso=True
+2026-05-04 11:55:31,099 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=GEISA DE PAULA BASTOS usuario_ad=geisa.bastos email=geisa.bastos@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:31,100 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=GEISA DE PAULA BASTOS email=geisa.bastos@printi.com.br login=geisa.bastos mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:31,569 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:31,844 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=12 nome=geisa de paula bastos email=geisa.bastos@printi.com.br login=
+2026-05-04 11:55:31,844 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=12 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:31,844 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=12 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:32,086 [INFO] apps.shared.services.sheets_writeback: Status de 'GEISA DE PAULA BASTOS' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:32,086 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=GEISA DE PAULA BASTOS sucesso=True
+2026-05-04 11:55:32,106 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=JULIANA GONCALVES BRAGA LOPES usuario_ad=juliana.lopes email=juliana.lopes@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:32,106 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=JULIANA GONCALVES BRAGA LOPES email=juliana.lopes@printi.com.br login=juliana.lopes mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:32,566 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:32,855 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=4 nome=juliana goncalves braga lopes email=juliana.lopes@printi.com.br login=
+2026-05-04 11:55:32,855 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=4 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:32,856 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=4 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:33,122 [INFO] apps.shared.services.sheets_writeback: Status de 'JULIANA GONCALVES BRAGA LOPES' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:33,122 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=JULIANA GONCALVES BRAGA LOPES sucesso=True
+2026-05-04 11:55:33,142 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=KATHARINE BARBOSA BERNARDINELLI usuario_ad=katharine.pereira email=katharine.pereira@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:33,142 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=KATHARINE BARBOSA BERNARDINELLI email=katharine.pereira@printi.com.br login=katharine.pereira mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:33,614 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:33,948 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=9 nome=katharine barbosa bernardinelli email=katharine.pereira@printi.com.br login=
+2026-05-04 11:55:33,948 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=9 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:33,949 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=9 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:34,217 [INFO] apps.shared.services.sheets_writeback: Status de 'KATHARINE BARBOSA BERNARDINELLI' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:34,217 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=KATHARINE BARBOSA BERNARDINELLI sucesso=True
+2026-05-04 11:55:34,240 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=LAYANIE MELO ALMEIDA usuario_ad=layanie.almeida email=layanie.almeida@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:34,240 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=LAYANIE MELO ALMEIDA email=layanie.almeida@printi.com.br login=layanie.almeida mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'}
+2026-05-04 11:55:34,699 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:34,978 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=6 nome=layanie melo almeida email=layanie.almeida@printi.com.br login=
+2026-05-04 11:55:34,978 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=6 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:34,978 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=6 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:34,978 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=6 coluna=TOTVS valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:35,235 [INFO] apps.shared.services.sheets_writeback: Status de 'LAYANIE MELO ALMEIDA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'}
+2026-05-04 11:55:35,235 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=LAYANIE MELO ALMEIDA sucesso=True
+2026-05-04 11:55:35,255 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=PAULA DO NASCIMENTO SANTOS usuario_ad=paula.santos email=paula.santos@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:35,255 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=PAULA DO NASCIMENTO SANTOS email=paula.santos@printi.com.br login=paula.santos mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:35,843 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:36,087 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=16 nome=paula do nascimento santos email=paula.santos@printi.com.br login=
+2026-05-04 11:55:36,087 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=16 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:36,087 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=16 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:55:36,324 [INFO] apps.shared.services.sheets_writeback: Status de 'PAULA DO NASCIMENTO SANTOS' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:36,324 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=PAULA DO NASCIMENTO SANTOS sucesso=True
+2026-05-04 11:55:36,340 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=RONIPETICON ALVES DE SOUZA usuario_ad=ronipeticon.souza email=ronipeticon.souza@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:36,340 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=RONIPETICON ALVES DE SOUZA email=ronipeticon.souza@printi.com.br login=ronipeticon.souza mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:36,765 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:37,014 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=18 nome=ronipeticon alves de souza email=ronipeticon.souza@printi.com.br login=
+2026-05-04 11:55:37,014 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=18 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:37,014 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=18 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:55:37,266 [INFO] apps.shared.services.sheets_writeback: Status de 'RONIPETICON ALVES DE SOUZA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:37,266 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=RONIPETICON ALVES DE SOUZA sucesso=True
+2026-05-04 11:55:37,286 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=RONY CORDEIRO DA SILVA usuario_ad=rony.silva email=rony.silva@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:37,286 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=RONY CORDEIRO DA SILVA email=rony.silva@printi.com.br login=rony.silva mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:37,697 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:38,001 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=3 nome=rony cordeiro da silva email=rony.silva@printi.com.br login=
+2026-05-04 11:55:38,001 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=3 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:38,001 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=3 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 11:55:38,224 [INFO] apps.shared.services.sheets_writeback: Status de 'RONY CORDEIRO DA SILVA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 11:55:38,224 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=RONY CORDEIRO DA SILVA sucesso=True
+2026-05-04 11:55:38,239 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=STEFANIE DA COSTA DE CAMARGO usuario_ad=stefanie.camargo email=stefanie.camargo@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:38,240 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=STEFANIE DA COSTA DE CAMARGO email=stefanie.camargo@printi.com.br login=stefanie.camargo mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:38,681 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:38,951 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=13 nome=stefanie da costa de camargo email=stefanie.camargo@printi.com.br login=
+2026-05-04 11:55:38,951 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=13 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:38,951 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=13 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:55:39,199 [INFO] apps.shared.services.sheets_writeback: Status de 'STEFANIE DA COSTA DE CAMARGO' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:39,199 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=STEFANIE DA COSTA DE CAMARGO sucesso=True
+2026-05-04 11:55:39,216 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=VANDEILDO GARCES DE OLIVEIRA usuario_ad=vandeildo.oliveira email=vandeildo.oliveira@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 11:55:39,216 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=VANDEILDO GARCES DE OLIVEIRA email=vandeildo.oliveira@printi.com.br login=vandeildo.oliveira mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:39,696 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 11:55:40,003 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=17 nome=vandeildo garces de oliveira email=vandeildo.oliveira@printi.com.br login=
+2026-05-04 11:55:40,003 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=17 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 11:55:40,003 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=17 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 11:55:40,213 [INFO] apps.shared.services.sheets_writeback: Status de 'VANDEILDO GARCES DE OLIVEIRA' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 11:55:40,213 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=VANDEILDO GARCES DE OLIVEIRA sucesso=True
+2026-05-04 14:09:50,081 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=EDERSON CLAUDIO DORE usuario_ad=ederson.dore email=ederson.dore@printi.com.br acao=DESBLOQUEIO atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP', 'TOTVS': 'LIBERADO'} mes_ref=4 ano_ref=2026
+2026-05-04 14:09:50,082 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=EDERSON CLAUDIO DORE email=ederson.dore@printi.com.br login=ederson.dore mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP', 'TOTVS': 'LIBERADO'}
+2026-05-04 14:09:51,598 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-04 14:09:51,826 [INFO] apps.shared.services.sheets_writeback: Nenhuma linha correspondente na aba 'ABRIL 2026' para nome=EDERSON CLAUDIO DORE email=ederson.dore@printi.com.br login=ederson.dore
+2026-05-04 14:09:51,826 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=EDERSON CLAUDIO DORE email=ederson.dore@printi.com.br login=ederson.dore
+2026-05-04 14:09:51,826 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=EDERSON CLAUDIO DORE sucesso=False
+2026-05-04 14:09:51,846 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=KATHARINE BARBOSA BERNARDINELLI usuario_ad=katharine.pereira email=katharine.pereira@printi.com.br acao=DESBLOQUEIO atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'} mes_ref=4 ano_ref=2026
+2026-05-04 14:09:51,846 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=KATHARINE BARBOSA BERNARDINELLI email=katharine.pereira@printi.com.br login=katharine.pereira mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-05-04 14:09:52,370 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-04 14:09:52,627 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'ABRIL 2026'. row=23 nome=katharine barbosa bernardinelli email= login=
+2026-05-04 14:09:52,627 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=23 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 14:09:52,627 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='ABRIL 2026' row=23 coluna=VPN valor_original=LIBERADA valor_final=Liberado
+2026-05-04 14:09:52,883 [INFO] apps.shared.services.sheets_writeback: Status de 'KATHARINE BARBOSA BERNARDINELLI' atualizado na aba 'ABRIL 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-05-04 14:09:52,883 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=KATHARINE BARBOSA BERNARDINELLI sucesso=True
+2026-05-04 14:16:05,022 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=EDERSON CLAUDIO DORE email=ederson.dore@printi.com.br login=ederson.dore mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP', 'TOTVS': 'BLOQUEADO'}
+2026-05-04 14:16:06,539 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 14:16:06,806 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=14 nome=ederson claudio dore email=ederson.dore@printi.com.br login=
+2026-05-04 14:16:06,806 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 14:16:06,806 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 14:16:06,806 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=TOTVS valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 14:16:07,059 [INFO] apps.shared.services.sheets_writeback: Status de 'EDERSON CLAUDIO DORE' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'NP', 'TOTVS': 'BLOQUEADO'}
+2026-05-04 14:16:07,059 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=KATHARINE BARBOSA BERNARDINELLI email=katharine.pereira@printi.com.br login=katharine.pereira mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADO', 'TOTVS': 'NP'}
+2026-05-04 14:16:07,700 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 14:16:07,936 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=9 nome=katharine barbosa bernardinelli email=katharine.pereira@printi.com.br login=
+2026-05-04 14:16:07,936 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=9 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 14:16:07,936 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=9 coluna=VPN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 14:16:07,936 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=9 coluna=TOTVS valor_original=NP valor_final=np
+2026-05-04 14:16:08,180 [INFO] apps.shared.services.sheets_writeback: Status de 'KATHARINE BARBOSA BERNARDINELLI' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADO', 'TOTVS': 'NP'}
+2026-05-04 14:20:16,696 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=EDERSON CLAUDIO DORE email=ederson.dore@printi.com.br login=ederson.dore mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP', 'TOTVS': 'LIBERADO'}
+2026-05-04 14:20:18,106 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 14:20:18,351 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=14 nome=ederson claudio dore email=ederson.dore@printi.com.br login=
+2026-05-04 14:20:18,351 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 14:20:18,351 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=VPN valor_original=NP valor_final=np
+2026-05-04 14:20:18,351 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=14 coluna=TOTVS valor_original=LIBERADO valor_final=Liberado
+2026-05-04 14:20:18,584 [INFO] apps.shared.services.sheets_writeback: Status de 'EDERSON CLAUDIO DORE' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'NP', 'TOTVS': 'LIBERADO'}
+2026-05-04 14:27:37,929 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=teste infra usuario_ad=teste-infra email=teste.infra@printi.com.br acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'} mes_ref=5 ano_ref=2026
+2026-05-04 14:27:37,929 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=teste infra email=teste.infra@printi.com.br login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'}
+2026-05-04 14:27:39,559 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 14:27:39,882 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=34 nome=teste infra email=teste.infra@printi.com.br login=
+2026-05-04 14:27:39,882 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=34 coluna=AD PRIN valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 14:27:39,882 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=34 coluna=VPN valor_original=BLOQUEADA valor_final=Bloqueado
+2026-05-04 14:27:39,882 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=34 coluna=TOTVS valor_original=BLOQUEADO valor_final=Bloqueado
+2026-05-04 14:27:40,159 [INFO] apps.shared.services.sheets_writeback: Status de 'teste infra' atualizado na aba 'MAIO 2026': {'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA', 'TOTVS': 'BLOQUEADO'}
+2026-05-04 14:27:40,159 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=teste infra sucesso=True
+2026-05-04 14:30:51,667 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=teste infra usuario_ad=teste-infra email=teste.infra@printi.com.br acao=DESBLOQUEIO atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'} mes_ref=4 ano_ref=2026
+2026-05-04 14:30:51,668 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=teste infra email=teste.infra@printi.com.br login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'}
+2026-05-04 14:30:53,101 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 04/2026: ['ABRIL 2026']
+2026-05-04 14:30:53,395 [INFO] apps.shared.services.sheets_writeback: Nenhuma linha correspondente na aba 'ABRIL 2026' para nome=teste infra email=teste.infra@printi.com.br login=teste-infra
+2026-05-04 14:30:53,395 [INFO] apps.shared.services.sheets_writeback: Colaborador nao encontrado em nenhuma aba. nome=teste infra email=teste.infra@printi.com.br login=teste-infra
+2026-05-04 14:30:53,395 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=teste infra sucesso=False
+2026-05-04 14:32:02,229 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=teste infra email=teste.infra@printi.com.br login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'}
+2026-05-04 14:32:03,524 [INFO] apps.shared.services.sheets_writeback: Filtrado abas especificas para o alvo 05/2026: ['MAIO 2026']
+2026-05-04 14:32:03,756 [INFO] apps.shared.services.sheets_writeback: Linha encontrada na aba 'MAIO 2026'. row=34 nome=teste infra email=teste.infra@printi.com.br login=
+2026-05-04 14:32:03,756 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=34 coluna=AD PRIN valor_original=LIBERADO valor_final=Liberado
+2026-05-04 14:32:03,756 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=34 coluna=VPN valor_original=LIBERADA valor_final=Liberado
+2026-05-04 14:32:03,756 [INFO] apps.shared.services.sheets_writeback: Preparando update. aba='MAIO 2026' row=34 coluna=TOTVS valor_original=LIBERADO valor_final=Liberado
+2026-05-04 14:32:04,018 [INFO] apps.shared.services.sheets_writeback: Status de 'teste infra' atualizado na aba 'MAIO 2026': {'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA', 'TOTVS': 'LIBERADO'}
+2026-05-04 14:49:30,454 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 14:49:30,454 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:49:31,578 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:31,582 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:49:31,679 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 14:49:31,679 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:49:32,677 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:32,679 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:49:32,834 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 14:49:32,834 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:49:33,866 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:33,866 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:49:33,971 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:49:34,993 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:40,297 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=DESBLOQUEIO atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 14:49:40,297 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:49:41,350 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:41,350 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:49:41,444 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=DESBLOQUEIO atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 14:49:41,458 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:49:42,515 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:42,516 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:49:42,601 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 14:49:42,601 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:49:43,677 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:43,678 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:49:43,768 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'} mes_ref=5 ano_ref=2026
+2026-05-04 14:49:43,768 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 14:49:44,754 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:49:44,755 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:49:53,164 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:49:54,214 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:02,484 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:50:03,553 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:11,808 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 14:50:11,808 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:50:12,881 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:12,882 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False
+2026-05-04 14:50:12,978 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:50:14,023 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:14,023 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'TOTVS': 'LIBERADO'}
+2026-05-04 14:50:14,213 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:14,308 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:50:15,368 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:19,732 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'NP'}
+2026-05-04 14:50:20,786 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:20,986 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:50:22,021 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:22,132 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:50:23,227 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:23,509 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'LIBERADA'}
+2026-05-04 14:50:24,654 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:38,988 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=4 ano_ref=2026 atualizacoes={'AD PRIN': 'LIBERADO', 'VPN': 'NP'}
+2026-05-04 14:50:40,071 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:40,168 [INFO] apps.block.business_service: Writeback solicitado na execucao final. colaborador=Usuario Teste Infra usuario_ad=teste-infra email=teste-infra@teste.local acao=BLOQUEIO atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'} mes_ref=5 ano_ref=2026
+2026-05-04 14:50:40,168 [INFO] apps.shared.services.sheets_writeback: Writeback iniciado. nome=Usuario Teste Infra email=teste-infra@teste.local login=teste-infra mes_ref=5 ano_ref=2026 atualizacoes={'AD PRIN': 'BLOQUEADO', 'VPN': 'BLOQUEADA'}
+2026-05-04 14:50:41,290 [ERROR] apps.shared.services.sheets_writeback: Falha ao abrir planilha pelo ID 1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+Traceback (most recent call last):
+  File "C:\ferias\apps\shared\services\sheets_writeback.py", line 101, in atualizar_status
+    spreadsheet = self.client.open_by_key(sheet_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 174, in open_by_key
+    raise ex
+  File "C:\ferias\.venv\Lib\site-packages\gspread\client.py", line 168, in open_by_key
+    spreadsheet = Spreadsheet(self.http_client, {"id": key})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 29, in __init__
+    metadata = self.fetch_sheet_metadata()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\spreadsheet.py", line 230, in fetch_sheet_metadata
+    return self.client.fetch_sheet_metadata(self.id, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 305, in fetch_sheet_metadata
+    r = self.request("get", url, params=params)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ferias\.venv\Lib\site-packages\gspread\http_client.py", line 128, in request
+    raise APIError(response)
+gspread.exceptions.APIError: APIError: [400]: This operation is not supported for this document. The document must not be an Office file.
+2026-05-04 14:50:41,290 [INFO] apps.block.business_service: Writeback finalizado na execucao final. colaborador=Usuario Teste Infra sucesso=False

@@ -88,6 +88,18 @@ class BotCommandParsingTests(SimpleTestCase):
         self.assertEqual(service._parse_command("totvs bloquear gabriel"), "bloquear_totvs")
         self.assertEqual(service._parse_command("totvs desbloquar gabriel"), "desbloquear_totvs")
 
+    def test_parse_command_identifies_latest_sync(self) -> None:
+        service = BotService()
+
+        self.assertEqual(service._parse_command("ultima sincronizacao"), "ultima_sincronizacao")
+
+    def test_parse_command_identifies_forecast_aliases(self) -> None:
+        service = BotService()
+
+        self.assertEqual(service._parse_command("previsao hoje"), "previsao")
+        self.assertEqual(service._parse_command("previsao amanha"), "previsao")
+        self.assertEqual(service._parse_command("previsao maio"), "previsao")
+
 
 class BotTotvsReplyTests(SimpleTestCase):
     @mock.patch("apps.bot.services.BotService._reply_text")

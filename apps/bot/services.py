@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from django.utils import timezone
 
@@ -72,8 +72,8 @@ MENSAGEM_AJUDA = (
     "_(Desbloqueia a pessoa no TOTVS por nome, e-mail ou login)_\n"
     "→ Digite: *totvs desbloquear gabriel.caetano*\n\n"
     "🔮 *Previsão de Ações do Bot*\n"
-    "_(Mostra exatamente quem eu vou bloquear/desbloquear hoje em tempo real)_\n"
-    "→ Digite: *previsao*\n\n"
+    "_(Mostra quem o bot deve bloquear/desbloquear hoje, amanha ou em um mes especifico)_\n"
+    "→ Digite: *previsao hoje*, *previsao amanha* ou *previsao maio*\n\n"
     "📅 *Saídas e Retornos de Férias*\n"
     "→ Digite: *saidas hoje* ou *retornos hoje*\n\n"
     "🏖️ *Quem está de férias agora*\n"
@@ -83,6 +83,9 @@ MENSAGEM_AJUDA = (
     "→ Mês específico: *dashboard 04* ou *dashboard abril*\n\n"
     "🔄 *Sincronizar planilha*\n"
     "→ Digite: *sincronizar*\n\n"
+    "🕘 *Ultima sincronizacao*\n"
+    "_(Mostra o ultimo sync da planilha, a ultima verificacao e o resumo do block de hoje)_\n"
+    "→ Digite: *ultima sincronizacao*\n\n"
     "🔍 *Verificação Operacional*\n"
     "→ Digite: *verificacao*\n\n"
     "📋 *Lista Final (Bloqueio/Desbloqueio)*\n"
@@ -140,6 +143,33 @@ def _format_schedule_datetime(value) -> str:
         return str(value)
 
 
+def _parse_forecast_period(text: str) -> tuple[str, date | None, int | None, int | None]:
+    today = date.today()
+    normalized = (text or "").lower().strip()
+
+    if "amanha" in normalized or "amanhã" in normalized:
+        return "date", today + timedelta(days=1), None, None
+
+    if "hoje" in normalized or normalized in {"previsao", "previsão"}:
+        return "date", today, None, None
+
+    match = re.search(r"previs(?:ao|ão)\s+(\d{1,2})/(\d{1,2})(?:/(\d{4}))?", normalized)
+    if match:
+        day = int(match.group(1))
+        month = int(match.group(2))
+        year = int(match.group(3)) if match.group(3) else today.year
+        try:
+            return "date", date(year, month, day), None, None
+        except ValueError:
+            return "date", today, None, None
+
+    month, year = _parse_month(normalized)
+    if month:
+        return "month", None, month, year or today.year
+
+    return "date", today, None, None
+
+
 class BotService:
     def handle(self, sender: str, text: str) -> None:
         """
@@ -173,8 +203,20 @@ class BotService:
         if text.startswith("totvs "):
             return "consultar_totvs"
 
-        if any(word in text for word in ["previsao", "previsão", "previsão de hoje", "🔮 previsão"]):
-            return "previsao_hoje"
+        if any(word in text for word in ["previsao", "previsão", "🔮 previsão"]):
+            return "previsao"
+
+        if any(
+            phrase in text
+            for phrase in [
+                "ultima sincronizacao",
+                "última sincronização",
+                "ultima sync",
+                "ultimo sync",
+                "último sync",
+            ]
+        ):
+            return "ultima_sincronizacao"
 
         if any(word in text for word in ["sincronizar", "sincroniza", "sync", "atualizar planilha"]):
             return "sincronizar"
@@ -235,6 +277,8 @@ class BotService:
             self._reply_dashboard(sender, month=month, year=year)
         elif command == "sincronizar":
             self._reply_sincronizar(sender)
+        elif command == "ultima_sincronizacao":
+            self._reply_ultima_sincronizacao(sender)
         elif command == "verificacao_operacional":
             self._reply_verificacao_operacional(sender)
         elif command == "executar_block":
@@ -260,8 +304,8 @@ class BotService:
         elif command == "consultar_totvs":
             termo = original_text[6:].strip()
             self._reply_consultar_totvs(sender, termo)
-        elif command == "previsao_hoje":
-            self._reply_previsao_hoje(sender)
+        elif command == "previsao":
+            self._reply_previsao(sender, original_text)
         elif command == "agenda":
             self._reply_agenda(sender)
         elif command == "ajuda":
@@ -406,32 +450,43 @@ class BotService:
 
         self._reply_text(sender, f"🧾 Totvs - {colaborador.nome}\nSTATUS: {status}")
 
-    def _reply_previsao_hoje(self, sender: str) -> None:
+    def _reply_previsao(self, sender: str, original_text: str) -> None:
         try:
             from apps.block.preview_service import BlockPreviewService
+
             service = BlockPreviewService()
-            data = service.previsualizar_verificacao_block()
-            
+            period_type, reference_date, month, year = _parse_forecast_period(original_text)
+            if period_type == "month" and month and year:
+                data = service.previsualizar_verificacao_mes(month=month, year=year)
+                titulo = f"🔮 *Previsão de {NOMES_MESES.get(month, month)} {year}*"
+            else:
+                data = service.previsualizar_verificacao_block(reference_date=reference_date)
+                label = reference_date.strftime("%d/%m/%Y") if reference_date else date.today().strftime("%d/%m/%Y")
+                titulo = f"🔮 *Previsão de {label}*"
+
             rows = data.get("rows", [])
             summary = data.get("summary", {})
-            
+
             if not rows:
-                self._reply_text(sender, "🔮 *Previsão de Hoje*\nNenhuma ação de bloqueio ou desbloqueio pendente para hoje na prévia.")
+                self._reply_text(sender, f"{titulo}\nNenhuma ação prevista para esse período.")
                 return
-                
+
             msg = (
-                "🔮 *Previsão de Bloqueios/Desbloqueios de Hoje*\n\n"
+                f"{titulo}\n\n"
                 f"*Resumo*: {summary.get('bloquear', 0)} para Bloquear | {summary.get('desbloquear', 0)} para Desbloquear\n\n"
             )
-            
+
             for item in rows[:15]:
                 acao = item.get("acao_prevista", "—")
                 icone = "🔒" if acao == "BLOQUEAR" else "🔓" if acao == "DESBLOQUEAR" else "➖"
-                msg += f"{icone} {acao}: {item['colaborador']}\n"
-                
+                data_referencia = item.get("data_referencia")
+                data_label = data_referencia.strftime("%d/%m") if hasattr(data_referencia, "strftime") else ""
+                sufixo = f" ({data_label})" if period_type == "month" and data_label else ""
+                msg += f"{icone} {acao}: {item['colaborador']}{sufixo}\n"
+
             if len(rows) > 15:
                 msg += f"\n... e mais {len(rows) - 15} itens."
-                
+
             self._reply_text(sender, msg)
         except Exception as exc:
             logger.exception("[Bot] Erro ao buscar previsão: %s", exc)
@@ -547,6 +602,54 @@ class BotService:
         except Exception as exc:
             logger.exception("[Bot] Erro na verificacao operacional: %s", exc)
             self._reply_text(sender, f"Erro na verificacao: {exc}")
+
+    def _reply_ultima_sincronizacao(self, sender: str) -> None:
+        from apps.bot.queries import BotQueryService
+
+        try:
+            data = BotQueryService().ultima_sincronizacao()
+            sync = data.get("sync")
+            verification = data.get("verification")
+            bloqueados = data.get("bloqueados", [])
+            desbloqueados = data.get("desbloqueados", [])
+            erros = data.get("erros", [])
+
+            msg = "*Ultima sincronizacao*\n\n"
+
+            if sync:
+                created_at = _format_schedule_datetime(sync.created_at)
+                msg += (
+                    f"Planilha: {created_at}\n"
+                    f"Status: {sync.status}\n"
+                    f"Resumo: {sync.mensagem or '-'}\n\n"
+                )
+            else:
+                msg += "Planilha: nenhuma sincronizacao encontrada.\n\n"
+
+            if verification:
+                started_at = _format_schedule_datetime(verification.started_at)
+                msg += (
+                    f"Verificacao operacional: {started_at}\n"
+                    f"Status: {verification.status}\n"
+                    f"Resumo: {verification.summary_message or '-'}\n\n"
+                )
+            else:
+                msg += "Verificacao operacional: nenhuma encontrada.\n\n"
+
+            msg += "Block hoje:\n"
+            msg += f"Bloqueados: {', '.join(bloqueados) if bloqueados else 'nenhum'}\n"
+            msg += f"Desbloqueados: {', '.join(desbloqueados) if desbloqueados else 'nenhum'}\n"
+            if erros:
+                msg += "Erros:\n"
+                for detail in erros[:10]:
+                    msg += f"- {detail}\n"
+            else:
+                msg += "Erros: nenhum\n"
+
+            self._reply_text(sender, msg)
+        except Exception as exc:
+            logger.exception("[Bot] Erro ao buscar ultima sincronizacao: %s", exc)
+            self._reply_text(sender, f"Erro ao buscar ultima sincronizacao: {exc}")
 
     def _reply_lista_final(self, sender: str) -> None:
         """Consulta a lista final de bloqueio/desbloqueio e envia."""

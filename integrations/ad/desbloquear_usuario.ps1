@@ -1,17 +1,27 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$UsuarioAd
+    [string]$UsuarioAd,
+
+    [Parameter(Mandatory = $false)]
+    [string]$AdServer = "",
+
+    [Parameter(Mandatory = $false)]
+    [string]$VpnGroup = "Printi_Acesso"
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
-$grupoVpn = "Printi_Acesso"
+$grupoVpn = $VpnGroup
+$adArgs = @{}
+if (-not [string]::IsNullOrWhiteSpace($AdServer)) {
+    $adArgs["Server"] = $AdServer
+}
 
 try {
     Import-Module ActiveDirectory
 
-    $user = Get-ADUser -Identity $UsuarioAd -Properties SamAccountName, MemberOf, Enabled
+    $user = Get-ADUser -Identity $UsuarioAd -Properties SamAccountName, MemberOf, Enabled @adArgs
     if (-not $user) {
         throw "Usuário não encontrado no AD"
     }
@@ -19,7 +29,14 @@ try {
     # No desbloqueio, se o usuário ainda pertence ao grupo Printi_Acesso,
     # entendemos que o acesso VPN volta junto com a reativação do AD.
     $isInPrintiAcesso = $false
-    $groups = Get-ADPrincipalGroupMembership -Identity $user.SamAccountName | Select-Object -ExpandProperty Name
+    $groups = @(
+        $user.MemberOf |
+        ForEach-Object {
+            if ($_ -match '^CN=([^,]+)') {
+                $matches[1]
+            }
+        }
+    )
     if ($groups -contains $grupoVpn) {
         $isInPrintiAcesso = $true
     }
@@ -28,7 +45,7 @@ try {
     $alreadyEnabled = [bool]$user.Enabled
 
     if (-not $alreadyEnabled) {
-        Enable-ADAccount -Identity $user.SamAccountName
+        Enable-ADAccount -Identity $user.SamAccountName @adArgs
     }
 
     @{

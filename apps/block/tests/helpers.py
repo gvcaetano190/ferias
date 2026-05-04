@@ -98,6 +98,7 @@ class BlockIntegrationDataMixin:
             nome=self.nome_teste,
             email=self.email_teste,
             login_ad=self.usuario_ad_teste,
+            login_totvs=self.usuario_ad_teste,
             ativo=True,
         )
 

@@ -115,11 +115,14 @@ LOGOUT_REDIRECT_URL = "login"
 DATA_DIR = BASE_DIR / "data"
 DOWNLOAD_DIR = DATA_DIR / "downloads"
 PENDING_SYNC_CSV = DATA_DIR / "pendencias_sync_ferias.csv"
+LOG_DIR = DATA_DIR / "logs"
 DEFAULT_ACCESS_SYSTEMS = ["AD PRIN", "VPN", "Gmail", "Admin", "Metrics", "TOTVS"]
 GOOGLE_SHEETS_URL = env(
     "GOOGLE_SHEETS_URL",
     "https://docs.google.com/spreadsheets/d/1oIgONGE3W7E1sFFNWun3bUY6Ys3JVSK1/edit",
 )
+
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 Q_CLUSTER = {
     "name": "controle_ferias",
@@ -149,3 +152,33 @@ DASHBOARD_SCREENSHOT_BASE_URL = env(
 # JID do grupo autorizado. Só mensagens desse grupo serão processadas.
 # Deixe vazio para aceitar de qualquer origem (não recomendado).
 BOT_ALLOWED_GROUP = env("BOT_ALLOWED_GROUP", "120363423378738083@g.us")
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        },
+    },
+    "handlers": {
+        "writeback_file": {
+            "class": "logging.FileHandler",
+            "filename": str(LOG_DIR / "writeback.log"),
+            "formatter": "verbose",
+            "encoding": "utf-8",
+        },
+    },
+    "loggers": {
+        "apps.shared.services.sheets_writeback": {
+            "handlers": ["writeback_file"],
+            "level": "INFO",
+            "propagate": True,
+        },
+        "apps.block.business_service": {
+            "handlers": ["writeback_file"],
+            "level": "INFO",
+            "propagate": True,
+        },
+    },
+}

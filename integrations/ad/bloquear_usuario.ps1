@@ -1,24 +1,41 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$UsuarioAd
+    [string]$UsuarioAd,
+
+    [Parameter(Mandatory = $false)]
+    [string]$AdServer = "",
+
+    [Parameter(Mandatory = $false)]
+    [string]$VpnGroup = "Printi_Acesso"
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
-$grupoVpn = "Printi_Acesso"
+$grupoVpn = $VpnGroup
+$adArgs = @{}
+if (-not [string]::IsNullOrWhiteSpace($AdServer)) {
+    $adArgs["Server"] = $AdServer
+}
 
 try {
     Import-Module ActiveDirectory
 
-    $user = Get-ADUser -Identity $UsuarioAd -Properties MemberOf, SamAccountName, Enabled
+    $user = Get-ADUser -Identity $UsuarioAd -Properties MemberOf, SamAccountName, Enabled @adArgs
     if (-not $user) {
         throw "Usuário não encontrado no AD"
     }
 
     # A regra da VPN depende da presença do usuário no grupo Printi_Acesso.
     $isInPrintiAcesso = $false
-    $groups = Get-ADPrincipalGroupMembership -Identity $user.SamAccountName | Select-Object -ExpandProperty Name
+    $groups = @(
+        $user.MemberOf |
+        ForEach-Object {
+            if ($_ -match '^CN=([^,]+)') {
+                $matches[1]
+            }
+        }
+    )
     if ($groups -contains $grupoVpn) {
         $isInPrintiAcesso = $true
     }
@@ -27,7 +44,7 @@ try {
     $alreadyBlocked = -not [bool]$user.Enabled
 
     if (-not $alreadyBlocked) {
-        Disable-ADAccount -Identity $user.SamAccountName
+        Disable-ADAccount -Identity $user.SamAccountName @adArgs
     }
 
     @{

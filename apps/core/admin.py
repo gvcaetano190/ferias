@@ -3,20 +3,34 @@ from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 
+from apps.core.forms import OperationalSettingsAdminForm
 from apps.core.models import OperationalSettings
 from apps.scheduler.app_control import ApplicationControlService
 
 
 @admin.register(OperationalSettings)
 class OperationalSettingsAdmin(admin.ModelAdmin):
+    form = OperationalSettingsAdminForm
     fieldsets = (
         ("Configuracoes gerais", {"fields": ("company_name",)}),
         ("Aplicacao e servicos", {"fields": ("auto_start_scheduler_with_server",)}),
         ("Sincronizacao", {"fields": ("google_sheets_url", "sync_enabled", "cache_minutes", "allowed_systems")}),
+        ("Active Directory", {"fields": ("ad_server", "ad_vpn_group")}),
+        (
+            "NinjaOne",
+            {
+                "fields": (
+                    "ninja_base_url",
+                    "ninja_credential_key",
+                    "ninja_client_id",
+                    "ninja_client_secret",
+                )
+            },
+        ),
         ("OneTimeSecret", {"fields": ("onetimesecret_enabled", "onetimesecret_email", "onetimesecret_api_key")}),
         ("Auditoria", {"fields": ("created_at", "updated_at")}),
     )
-    readonly_fields = ("created_at", "updated_at")
+    readonly_fields = ("ninja_credential_key", "created_at", "updated_at")
     change_form_template = "admin/core/operationalsettings/change_form.html"
 
     def has_add_permission(self, request):

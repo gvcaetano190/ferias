@@ -1,36 +1,38 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from django.conf import settings
 from django.utils import timezone
 
 from apps.block.models import BlockVerificationItem
 from apps.block.repositories import BlockRepository
+from apps.people.models import Ferias
 
 
 class BlockPreviewService:
     def __init__(self):
         self.repository = BlockRepository()
 
-    def previsualizar_verificacao_block(self) -> dict:
+    def previsualizar_verificacao_block(self, *, reference_date: date | None = None) -> dict:
+        reference_date = reference_date or timezone.localdate()
         preview_rows: list[dict] = []
 
         seen_collaborators: set[int] = set()
-        for ferias in self.repository.buscar_para_bloqueio_hoje():
+        for ferias in self.repository.buscar_para_bloqueio_na_data(reference_date):
             if ferias.colaborador_id in seen_collaborators:
                 continue
             seen_collaborators.add(ferias.colaborador_id)
-            row = self._preview_usuario_bloqueio(ferias)
+            row = self._preview_usuario_bloqueio(ferias, reference_date=reference_date)
             if row:
                 preview_rows.append(row)
 
         seen_collaborators = set()
-        for ferias in self.repository.buscar_para_desbloqueio_hoje():
+        for ferias in self.repository.buscar_para_desbloqueio_na_data(reference_date):
             if ferias.colaborador_id in seen_collaborators:
                 continue
             seen_collaborators.add(ferias.colaborador_id)
-            row = self._preview_usuario_desbloqueio(ferias)
+            row = self._preview_usuario_desbloqueio(ferias, reference_date=reference_date)
             if row:
                 preview_rows.append(row)
 
@@ -50,9 +52,57 @@ class BlockPreviewService:
                 "ignorar": sum(1 for item in preview_rows if item["acao_prevista"] == "IGNORAR"),
                 "total": len(preview_rows),
             },
+            "reference_date": reference_date,
         }
 
-    def _preview_usuario_bloqueio(self, ferias) -> dict | None:
+    def previsualizar_verificacao_mes(self, *, month: int, year: int) -> dict:
+        preview_rows: list[dict] = []
+
+        bloqueios = (
+            Ferias.objects.select_related("colaborador")
+            .filter(data_saida__month=month, data_saida__year=year)
+            .exclude(colaborador__login_ad__isnull=True)
+            .exclude(colaborador__login_ad__exact="")
+            .order_by("data_saida", "colaborador__nome")
+        )
+        desbloqueios = (
+            Ferias.objects.select_related("colaborador")
+            .filter(data_retorno__month=month, data_retorno__year=year)
+            .exclude(colaborador__login_ad__isnull=True)
+            .exclude(colaborador__login_ad__exact="")
+            .order_by("data_retorno", "colaborador__nome")
+        )
+
+        for ferias in bloqueios:
+            row = self._preview_usuario_bloqueio(ferias, reference_date=ferias.data_saida)
+            if row:
+                preview_rows.append(row)
+
+        for ferias in desbloqueios:
+            row = self._preview_usuario_desbloqueio(ferias, reference_date=ferias.data_retorno)
+            if row:
+                preview_rows.append(row)
+
+        preview_rows.sort(
+            key=lambda item: (
+                item["data_referencia"] or timezone.localdate(),
+                item["acao_ordem"],
+                item["colaborador"],
+            )
+        )
+
+        return {
+            "rows": preview_rows,
+            "summary": {
+                "bloquear": sum(1 for item in preview_rows if item["acao_prevista"] == "BLOQUEAR"),
+                "desbloquear": sum(1 for item in preview_rows if item["acao_prevista"] == "DESBLOQUEAR"),
+                "total": len(preview_rows),
+            },
+            "month": month,
+            "year": year,
+        }
+
+    def _preview_usuario_bloqueio(self, ferias, *, reference_date: date) -> dict | None:
         collaborator = ferias.colaborador
         ad_status_atual = self.repository.obter_status_ad(collaborator.id)
         vpn_status_atual = self.repository.obter_status_vpn(collaborator.id)
@@ -61,15 +111,17 @@ class BlockPreviewService:
             ad_status_atual,
             vpn_status_atual,
         )
-        ja_processado = self.repository.ja_processado_hoje(collaborator.id, "BLOQUEIO")
+        can_block_ad = self.repository.pode_bloquear(collaborator.id)
+        can_block_totvs = self.repository.pode_bloquear_totvs(collaborator.id)
+        ja_processado = self.repository.ja_processado_na_data(collaborator.id, "BLOQUEIO", reference_date)
         motivo = (
             "Saindo de ferias hoje"
-            if ferias.data_saida == timezone.localdate()
+            if ferias.data_saida == reference_date
             else "Em ferias e ainda nao bloqueado"
         )
         if ja_processado:
             return None
-        if not self.repository.pode_bloquear(collaborator.id) and not force_operational_check:
+        if not can_block_ad and not can_block_totvs and not force_operational_check:
             return None
         return self._preview_row(
             ferias,
@@ -81,12 +133,12 @@ class BlockPreviewService:
             motivo=self._decorate_force_operational_reason(
                 motivo,
                 force_operational_check=force_operational_check,
-                force_totvs_operational_check=False,
+                force_totvs_operational_check=can_block_totvs and not can_block_ad,
             ),
             force_operational_check=force_operational_check,
         )
 
-    def _preview_usuario_desbloqueio(self, ferias) -> dict | None:
+    def _preview_usuario_desbloqueio(self, ferias, *, reference_date: date) -> dict | None:
         collaborator = ferias.colaborador
         ad_status_atual = self.repository.obter_status_ad(collaborator.id)
         vpn_status_atual = self.repository.obter_status_vpn(collaborator.id)
@@ -95,15 +147,17 @@ class BlockPreviewService:
             ad_status_atual,
             vpn_status_atual,
         )
-        ja_processado = self.repository.ja_processado_hoje(collaborator.id, "DESBLOQUEIO")
+        can_unlock_ad = self.repository.pode_desbloquear(collaborator.id)
+        can_unlock_totvs = self.repository.pode_desbloquear_totvs(collaborator.id)
+        ja_processado = self.repository.ja_processado_na_data(collaborator.id, "DESBLOQUEIO", reference_date)
         motivo = (
             "Retornando de ferias hoje"
-            if ferias.data_retorno == timezone.localdate()
+            if ferias.data_retorno == reference_date
             else "Ja retornou e ainda esta bloqueado"
         )
         if ja_processado:
             return None
-        if not self.repository.pode_desbloquear(collaborator.id) and not force_operational_check:
+        if not can_unlock_ad and not can_unlock_totvs and not force_operational_check:
             return None
         return self._preview_row(
             ferias,
@@ -115,7 +169,7 @@ class BlockPreviewService:
             motivo=self._decorate_force_operational_reason(
                 motivo,
                 force_operational_check=force_operational_check,
-                force_totvs_operational_check=False,
+                force_totvs_operational_check=can_unlock_totvs and not can_unlock_ad,
             ),
             force_operational_check=force_operational_check,
         )

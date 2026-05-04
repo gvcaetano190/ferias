@@ -32,6 +32,14 @@ class BlockServiceResult:
     sincronizados: int = 0
     erros: int = 0
     ignorados: int = 0
+    bloqueados: list[str] | None = None
+    desbloqueados: list[str] | None = None
+    error_details: list[str] | None = None
+
+    def __post_init__(self) -> None:
+        self.bloqueados = list(self.bloqueados or [])
+        self.desbloqueados = list(self.desbloqueados or [])
+        self.error_details = list(self.error_details or [])
 
     def as_dict(self) -> dict[str, int]:
         return {
@@ -40,6 +48,9 @@ class BlockServiceResult:
             "sincronizados": self.sincronizados,
             "erros": self.erros,
             "ignorados": self.ignorados,
+            "bloqueados": list(self.bloqueados or []),
+            "desbloqueados": list(self.desbloqueados or []),
+            "error_details": list(self.error_details or []),
         }
 
 
@@ -62,6 +73,7 @@ class BlockBusinessService:
             payload["verification_run_id"] = None
             payload["used_operational_queue"] = False
             payload["skipped"] = True
+            payload["status"] = "skipped"
             payload["message"] = (
                 "Verificacao block aguardando uma verificacao operacional concluida hoje para usar a fila final."
             )
@@ -82,6 +94,7 @@ class BlockBusinessService:
             payload["dry_run"] = dry_run
             payload["verification_run_id"] = verification_run.id if verification_run else None
             payload["used_operational_queue"] = bool(verification_run)
+            payload["status"] = "error" if payload.get("erros", 0) else "success"
             payload["message"] = self._build_block_execution_summary_message(payload)
             if notify:
                 self._notify_block_execution_status(payload)
@@ -108,6 +121,7 @@ class BlockBusinessService:
             "total_sincronizados": 0,
             "total_ignorados": 0,
             "total_erros": 0,
+            "error_details": [],
         }
 
         try:
@@ -126,6 +140,7 @@ class BlockBusinessService:
                 processed.pop("motivo_inicial", None)
                 processed.pop("force_operational_check", None)
                 processed.pop("force_totvs_operational_check", None)
+                processed.pop("usuario_totvs", None)
                 self.repository.criar_verificacao_item(run=run, **processed)
                 if processed["acao_final"] == "BLOQUEAR":
                     summary["total_final_bloqueio"] += 1
@@ -138,6 +153,9 @@ class BlockBusinessService:
                     summary["total_ignorados"] += 1
                 elif processed["resultado_verificacao"] == BlockVerificationItem.OUTCOME_ERROR:
                     summary["total_erros"] += 1
+                    summary["error_details"].append(
+                        f"{processed['colaborador_nome']}: {processed.get('motivo') or 'Erro sem detalhe.'}"
+                    )
 
             run.finished_at = timezone.now()
             run.total_inicial_bloqueio = summary["total_inicial_bloqueio"]
@@ -148,6 +166,7 @@ class BlockBusinessService:
             run.total_ignorados = summary["total_ignorados"]
             run.total_erros = summary["total_erros"]
             run.summary_message = self._build_verification_summary_message(summary)
+            summary["status"] = "error" if summary["total_erros"] else "success"
             run.save(
                 update_fields=[
                     "finished_at",
@@ -400,14 +419,6 @@ class BlockBusinessService:
         if not usuario_teste:
             raise ValueError("Nenhum usuário de teste configurado no admin.")
 
-        preflight_result = self._executar_preflight_teste_ou_ignorar(
-            usuario_ad=usuario_teste,
-            acao="BLOQUEIO",
-            acao_historico="BLOQUEIO_TESTE",
-        )
-        if preflight_result:
-            return preflight_result
-
         ad_result = bloquear_usuario_ad(usuario_teste)
         resultado = "SUCESSO" if ad_result.get("success") else "ERRO"
         self.repository.salvar_resultado_execucao(
@@ -428,14 +439,6 @@ class BlockBusinessService:
         usuario_teste = self.repository.obter_usuario_teste_block()
         if not usuario_teste:
             raise ValueError("Nenhum usuário de teste configurado no admin.")
-
-        preflight_result = self._executar_preflight_teste_ou_ignorar(
-            usuario_ad=usuario_teste,
-            acao="DESBLOQUEIO",
-            acao_historico="DESBLOQUEIO_TESTE",
-        )
-        if preflight_result:
-            return preflight_result
 
         ad_result = desbloquear_usuario_ad(usuario_teste)
         resultado = "SUCESSO" if ad_result.get("success") else "ERRO"
@@ -487,11 +490,24 @@ class BlockBusinessService:
                 email=item.email,
                 login_ad=item.usuario_ad,
             )
+        mes_ref = None
+        ano_ref = None
+        if item.acao_final == "DESBLOQUEAR" and item.data_retorno:
+            mes_ref = item.data_retorno.month
+            ano_ref = item.data_retorno.year
+        elif item.data_saida:
+            mes_ref = item.data_saida.month
+            ano_ref = item.data_saida.year
+        elif item.data_retorno:
+            mes_ref = item.data_retorno.month
+            ano_ref = item.data_retorno.year
         return SimpleNamespace(
             colaborador=collaborator,
             colaborador_id=item.colaborador_id,
             data_saida=item.data_saida,
             data_retorno=item.data_retorno,
+            mes_ref=mes_ref,
+            ano_ref=ano_ref,
         )
 
     def _processar_bloqueios_em_lote(self, ferias_list: list, *, result: BlockServiceResult, dry_run: bool) -> None:
@@ -605,9 +621,9 @@ class BlockBusinessService:
             resultados_ad_lookup = {r.get("usuario_ad", "").strip().lower(): r for r in resultados_ad}
 
         usuarios_totvs = [
-            item["ferias"].colaborador.login_ad
+            self._get_totvs_identifier(item["ferias"].colaborador)
             for item in candidatos_para_executar
-            if item["executar_totvs"] and item["ferias"].colaborador.login_ad
+            if item["executar_totvs"] and self._get_totvs_identifier(item["ferias"].colaborador)
         ]
         resultados_totvs_lookup = {}
         if usuarios_totvs:
@@ -623,7 +639,9 @@ class BlockBusinessService:
             ferias = item["ferias"]
             collaborator = ferias.colaborador
             usuario_ad = (collaborator.login_ad or "").strip()
+            usuario_totvs = self._get_totvs_identifier(collaborator)
             chave = usuario_ad.lower()
+            chave_totvs = usuario_totvs.lower()
 
             ad_status_atual = self.repository.obter_status_ad(collaborator.id) or ""
             vpn_status_atual = self.repository.obter_status_vpn(collaborator.id) or ""
@@ -640,10 +658,10 @@ class BlockBusinessService:
 
             totvs_result = None
             if item["executar_totvs"]:
-                totvs_result = resultados_totvs_lookup.get(chave)
+                totvs_result = resultados_totvs_lookup.get(chave_totvs)
                 if not totvs_result:
                     totvs_result = self._error_consulta_totvs(
-                        usuario_ad,
+                        usuario_totvs,
                         "Nao retornou no lote controlado do TOTVS.",
                     )
 
@@ -685,6 +703,14 @@ class BlockBusinessService:
                 mensagem=" | ".join([mensagem for mensagem in mensagens if mensagem]),
             )
             self._acumular_resultado(result, {"resultado": resultado_final}, acao=acao)
+            if resultado_final == "SUCESSO":
+                if acao == "BLOQUEIO":
+                    result.bloqueados.append(collaborator.nome)
+                else:
+                    result.desbloqueados.append(collaborator.nome)
+            else:
+                detail = " | ".join([mensagem for mensagem in mensagens if mensagem]) or "Erro sem detalhe."
+                result.error_details.append(f"{collaborator.nome}: {detail}")
             
             # --- Start Writeback Google Sheets ---
             if resultado_final == "SUCESSO":
@@ -696,11 +722,28 @@ class BlockBusinessService:
                     atualizacoes["TOTVS"] = totvs_status_final
                 
                 if atualizacoes:
-                    self.writeback_service.atualizar_status(
+                    logger.info(
+                        "Writeback solicitado na execucao final. colaborador=%s usuario_ad=%s email=%s acao=%s atualizacoes=%s mes_ref=%s ano_ref=%s",
+                        collaborator.nome,
+                        collaborator.login_ad or "",
+                        collaborator.email or "",
+                        acao,
+                        atualizacoes,
+                        ferias.mes_ref,
+                        ferias.ano_ref,
+                    )
+                    writeback_ok = self.writeback_service.atualizar_status(
                         nome_colaborador=collaborator.nome,
                         atualizacoes=atualizacoes,
                         mes_ref=ferias.mes_ref,
-                        ano_ref=ferias.ano_ref
+                        ano_ref=ferias.ano_ref,
+                        email=collaborator.email or "",
+                        login_ad=collaborator.login_ad or "",
+                    )
+                    logger.info(
+                        "Writeback finalizado na execucao final. colaborador=%s sucesso=%s",
+                        collaborator.nome,
+                        writeback_ok,
                     )
             # --- End Writeback Google Sheets ---
 
@@ -778,6 +821,7 @@ class BlockBusinessService:
             "colaborador_id": collaborator.id,
             "colaborador_nome": collaborator.nome,
             "usuario_ad": collaborator.login_ad or "",
+            "usuario_totvs": self._get_totvs_identifier(collaborator),
             "email": collaborator.email or "",
             "data_saida": ferias.data_saida,
             "data_retorno": ferias.data_retorno,
@@ -803,6 +847,7 @@ class BlockBusinessService:
         ad_status_banco = candidate["ad_status_banco_antes"]
         vpn_status_banco = candidate["vpn_status_banco_antes"]
         totvs_status_banco = candidate["totvs_status_banco_antes"]
+        usuario_totvs = self._get_totvs_identifier(candidate)
 
         if self.repository.ja_processado_hoje(colaborador_id, "BLOQUEIO" if acao_inicial == "BLOQUEAR" else "DESBLOQUEIO"):
             candidate.update(
@@ -822,7 +867,7 @@ class BlockBusinessService:
             candidate["usuario_ad"],
             "Usuario nao retornado pela consulta em lote.",
         )
-        vpn_status_real = self._vpn_status_from_group_membership(ad_real) if ad_real.get("success") else "NP"
+        vpn_status_real = self._vpn_status_from_ad_result(ad_real) if ad_real.get("success") else "NP"
         candidate["ad_status_real"] = ad_real.get("ad_status", "ERRO")
         candidate["vpn_status_real"] = vpn_status_real
 
@@ -873,21 +918,13 @@ class BlockBusinessService:
             sync_messages.append(
                 f"AD/VPN sincronizados para {ad_status_banco_depois}/{vpn_status_banco_depois}."
             )
-            self._notificar_divergencia_operacional_sync(
-                candidate=candidate,
-                ad_real=ad_real,
-                status_banco_antes=ad_status_banco,
-                vpn_status_banco_antes=vpn_status_banco,
-                vpn_status_real=vpn_status_real,
-                vpn_changed=vpn_changed,
-            )
-            
+
             mes = None
             ano = None
             if candidate.get("data_saida"):
                 mes = candidate["data_saida"].month
                 ano = candidate["data_saida"].year
-                
+
             self.writeback_service.atualizar_status(
                 nome_colaborador=candidate["colaborador_nome"],
                 atualizacoes={
@@ -895,14 +932,16 @@ class BlockBusinessService:
                     "VPN": vpn_status_banco_depois,
                 },
                 mes_ref=mes,
-                ano_ref=ano
+                ano_ref=ano,
+                email=candidate.get("email") or "",
+                login_ad=candidate.get("usuario_ad") or "",
             )
 
         desired_ad = "BLOQUEADO" if acao_inicial == "BLOQUEAR" else "LIBERADO"
         ad_needs_action = ad_real_normalizado != desired_ad
 
-        totvs_real = totvs_lookup.get(candidate["usuario_ad"].strip().lower()) or self._error_consulta_totvs(
-            candidate["usuario_ad"],
+        totvs_real = totvs_lookup.get(usuario_totvs.lower()) or self._error_consulta_totvs(
+            usuario_totvs,
             "Usuario nao retornado pela consulta controlada do TOTVS.",
         )
         candidate["totvs_status_real"] = totvs_real.get("totvs_status", "ERRO")
@@ -955,12 +994,28 @@ class BlockBusinessService:
             if candidate.get("data_saida"):
                 mes = candidate["data_saida"].month
                 ano = candidate["data_saida"].year
-                
+
             self.writeback_service.atualizar_status(
                 nome_colaborador=candidate["colaborador_nome"],
                 atualizacoes={"TOTVS": totvs_status_banco_depois},
                 mes_ref=mes,
-                ano_ref=ano
+                ano_ref=ano,
+                email=candidate.get("email") or "",
+                login_ad=candidate.get("usuario_ad") or "",
+            )
+
+        if ad_changed or vpn_changed or totvs_changed:
+            self._notificar_divergencia_operacional_sync(
+                candidate=candidate,
+                ad_real=ad_real,
+                status_banco_antes=ad_status_banco,
+                vpn_status_banco_antes=vpn_status_banco,
+                vpn_status_real=vpn_status_real,
+                vpn_changed=vpn_changed,
+                totvs_status_banco_antes=totvs_status_banco,
+                totvs_status_real=candidate["totvs_status_real"],
+                totvs_status_banco_depois=totvs_status_banco_depois,
+                totvs_changed=totvs_changed,
             )
 
         desired_totvs = "BLOQUEADO" if acao_inicial == "BLOQUEAR" else "LIBERADO"
@@ -1017,14 +1072,26 @@ class BlockBusinessService:
         vpn_status_banco_antes: str,
         vpn_status_real: str,
         vpn_changed: bool,
+        totvs_status_banco_antes: str,
+        totvs_status_real: str,
+        totvs_status_banco_depois: str,
+        totvs_changed: bool,
     ) -> None:
         try:
+            affected_systems = []
+            if self._normalizar_status_ad(status_banco_antes) != self._normalizar_status_ad(ad_real.get("ad_status", "")):
+                affected_systems.append("AD PRIN")
+            if vpn_changed:
+                affected_systems.append("VPN")
+            if totvs_changed:
+                affected_systems.append("TOTVS")
+
             self.notification_service.notify_operational_divergence(
                 collaborator_id=candidate["colaborador_id"],
                 collaborator_name=candidate["colaborador_nome"],
                 usuario_ad=candidate.get("usuario_ad") or "",
                 email=candidate.get("email") or "",
-                system_name="AD PRIN",
+                system_name=", ".join(affected_systems) or "OPERACIONAL",
                 initial_action=candidate["acao_inicial"],
                 sheet_status=status_banco_antes or "",
                 real_status=ad_real.get("ad_status", ""),
@@ -1037,8 +1104,12 @@ class BlockBusinessService:
                 data_retorno=candidate.get("data_retorno"),
                 details={
                     "motivo_inicial": candidate.get("motivo_inicial") or "",
+                    "affected_systems": affected_systems,
                     "vpn_status_real": vpn_status_real or "",
                     "vpn_status_banco_antes": vpn_status_banco_antes or "",
+                    "totvs_status_real": totvs_status_real or "",
+                    "totvs_status_banco_antes": totvs_status_banco_antes or "",
+                    "totvs_status_banco_depois": totvs_status_banco_depois or "",
                     "is_in_printi_acesso": bool(ad_real.get("is_in_printi_acesso", False)),
                     "status_banco_antes": status_banco_antes or "",
                 },
@@ -1076,9 +1147,9 @@ class BlockBusinessService:
     def _consultar_estados_totvs_operacionais(self, items: list[dict]) -> dict[str, dict]:
         usuarios = []
         for item in items:
-            usuario_ad = (item.get("usuario_ad") or "").strip()
-            if usuario_ad:
-                usuarios.append(usuario_ad)
+            usuario_totvs = self._get_totvs_identifier(item)
+            if usuario_totvs:
+                usuarios.append(usuario_totvs)
 
         if not usuarios:
             return {}
@@ -1120,13 +1191,22 @@ class BlockBusinessService:
             return "Saindo de férias hoje." if ferias.data_saida == today else "Em férias e ainda não bloqueado."
         return "Retornando de férias hoje." if ferias.data_retorno == today else "Já retornou e ainda está bloqueado."
 
-    def _vpn_status_from_group_membership(self, ad_result: dict) -> str:
+    def _vpn_status_from_ad_result(self, ad_result: dict) -> str:
+        reported_status = (ad_result.get("vpn_status") or "").strip().upper()
+        if reported_status in {"LIBERADA", "LIBERADO"}:
+            return "LIBERADA"
+        if reported_status in {"BLOQUEADA", "BLOQUEADO"}:
+            return "BLOQUEADA"
+        if reported_status in {"NP", "NB"}:
+            return "NP"
         return "LIBERADA" if ad_result.get("is_in_printi_acesso", False) else "NP"
 
     def _normalizar_status_vpn(self, vpn_status: str) -> str:
         value = (vpn_status or "").strip().upper()
         if value in {"LIBERADA", "LIBERADO"}:
             return "LIBERADA"
+        if value in {"BLOQUEADA", "BLOQUEADO"}:
+            return "BLOQUEADA"
         if value in {"NP", "NB", "", "-"}:
             return "NP"
         return value
@@ -1148,6 +1228,29 @@ class BlockBusinessService:
 
     def _should_force_operational_check(self, ad_status: str, vpn_status: str) -> bool:
         return self._normalizar_status_ad(ad_status) == "NP" and self._normalizar_status_vpn(vpn_status) == "NP"
+
+    def _get_totvs_identifier(self, source) -> str:
+        if source is None:
+            return ""
+
+        if isinstance(source, dict):
+            login_totvs = (source.get("usuario_totvs") or "").strip()
+            if login_totvs:
+                return login_totvs
+
+            colaborador_id = source.get("colaborador_id")
+            if colaborador_id:
+                collaborator = self.repository.obter_colaborador(colaborador_id)
+                if collaborator:
+                    return self._get_totvs_identifier(collaborator)
+
+            return (source.get("usuario_ad") or "").strip()
+
+        login_totvs = (getattr(source, "login_totvs", "") or "").strip()
+        if login_totvs:
+            return login_totvs
+
+        return (getattr(source, "login_ad", "") or "").strip()
 
     def _is_missing_ad_user_result(self, ad_result: dict) -> bool:
         if ad_result.get("user_found"):
@@ -1215,7 +1318,8 @@ class BlockBusinessService:
                 f"Sincronizados: {summary.get('total_sincronizados', 0)}",
                 f"Ignorados: {summary.get('total_ignorados', 0)}",
                 f"Erros: {summary.get('total_erros', 0)}",
-            ],
+            ] + [f"Falha: {detail}" for detail in summary.get("error_details", [])[:10]],
+            only_on_error=True,
         )
 
     def _notify_block_execution_status(self, payload: dict) -> None:
@@ -1233,7 +1337,8 @@ class BlockBusinessService:
                 f"Sincronizados: {payload.get('sincronizados', 0)}",
                 f"Ignorados: {payload.get('ignorados', 0)}",
                 f"Erros: {payload.get('erros', 0)}",
-            ],
+            ] + [f"Falha: {detail}" for detail in payload.get("error_details", [])[:10]],
+            only_on_error=True,
         )
 
     def _decidir_execucao_preflight(self, preflight: dict, *, acao: str) -> dict:
@@ -1398,42 +1503,6 @@ class BlockBusinessService:
             mensagem=decisao["mensagem"],
         )
         return {"resultado": resultado}
-
-    def _executar_preflight_teste_ou_ignorar(
-        self,
-        *,
-        usuario_ad: str,
-        acao: str,
-        acao_historico: str,
-    ) -> dict | None:
-        preflight = self._consultar_estado_ad(usuario_ad)
-        decisao = self._decidir_execucao_preflight(preflight, acao=acao)
-        if decisao["executar"]:
-            return None
-
-        resultado = decisao["resultado"]
-        self.repository.salvar_resultado_execucao(
-            colaborador_id=0,
-            usuario_ad=preflight.get("usuario_ad") or usuario_ad,
-            email="",
-            acao=acao_historico,
-            data_saida=None,
-            data_retorno=None,
-            ad_status=preflight.get("ad_status", "ERRO"),
-            vpn_status=preflight.get("vpn_status", "NP"),
-            resultado=resultado,
-            mensagem=decisao["mensagem"],
-        )
-        return {
-            "success": resultado != "ERRO",
-            "usuario_ad": preflight.get("usuario_ad") or usuario_ad,
-            "ad_status": preflight.get("ad_status", "ERRO"),
-            "vpn_status": preflight.get("vpn_status", "NP"),
-            "message": decisao["mensagem"],
-            "user_found": preflight.get("user_found", False),
-            "is_in_printi_acesso": preflight.get("is_in_printi_acesso", False),
-            "already_in_desired_state": resultado == "SINCRONIZADO",
-        }
 
     def _acumular_resultado(self, result: BlockServiceResult, outcome: dict, *, acao: str) -> None:
         resultado = outcome.get("resultado")

@@ -34,10 +34,13 @@ class BlockRepository:
 
     def buscar_para_bloqueio_hoje(self):
         today = timezone.localdate()
+        return self.buscar_para_bloqueio_na_data(today)
+
+    def buscar_para_bloqueio_na_data(self, target_date: date):
         window_start = self._janela_operacional_inicio()
         return (
             Ferias.objects.select_related("colaborador")
-            .filter(data_saida__lte=today, data_retorno__gt=today)
+            .filter(data_saida__lte=target_date, data_retorno__gt=target_date)
             .filter(Q(data_saida__gte=window_start) | Q(data_retorno__gte=window_start))
             .exclude(colaborador__login_ad__isnull=True)
             .exclude(colaborador__login_ad__exact="")
@@ -45,11 +48,13 @@ class BlockRepository:
         )
 
     def buscar_para_desbloqueio_hoje(self):
-        today = timezone.localdate()
+        return self.buscar_para_desbloqueio_na_data(timezone.localdate())
+
+    def buscar_para_desbloqueio_na_data(self, target_date: date):
         window_start = self._janela_operacional_inicio()
         return (
             Ferias.objects.select_related("colaborador")
-            .filter(data_retorno__lte=today)
+            .filter(data_retorno__lte=target_date)
             .filter(data_retorno__gte=window_start)
             .exclude(colaborador__login_ad__isnull=True)
             .exclude(colaborador__login_ad__exact="")
@@ -130,12 +135,14 @@ class BlockRepository:
         return None
 
     def ja_processado_hoje(self, colaborador_id: int, acao: str) -> bool:
-        today = timezone.localdate()
+        return self.ja_processado_na_data(colaborador_id, acao, timezone.localdate())
+
+    def ja_processado_na_data(self, colaborador_id: int, acao: str, target_date: date) -> bool:
         return BlockProcessing.objects.filter(
             colaborador_id=colaborador_id,
             acao=acao,
             resultado="SUCESSO",
-            executado_em__date=today,
+            executado_em__date=target_date,
         ).exists()
 
     def atualizar_status_block(

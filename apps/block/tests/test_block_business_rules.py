@@ -398,6 +398,20 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
         self.assertEqual(preview["rows"][0]["acao_prevista"], "DESBLOQUEAR")
         self.assertEqual(preview["rows"][0]["motivo"], "Ja retornou e ainda esta bloqueado")
 
+    def test_preview_mostra_usuario_quando_apenas_totvs_precisa_desbloquear(self):
+        self.preparar_cenario(
+            scenario="retorno-hoje",
+            status_ad="LIBERADO",
+            status_vpn="LIBERADA",
+            status_totvs="BLOQUEADO",
+        )
+
+        preview = self.service.previsualizar_verificacao_block()
+
+        self.assertEqual(preview["summary"]["desbloquear"], 1)
+        self.assertEqual(preview["rows"][0]["acao_prevista"], "DESBLOQUEAR")
+        self.assertEqual(preview["rows"][0]["status_atual_totvs"], "BLOQUEADO")
+
     def test_preview_nao_altera_banco_nem_grava_processamento(self):
         colaborador, _ = self.preparar_cenario(
             scenario="saida-hoje",
@@ -548,6 +562,59 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
         )
         self.assertEqual(post_mock.call_count, 3)
 
+    def test_verificacao_operacional_consolida_notificacao_quando_ad_e_totvs_divergem(self):
+        colaborador, _ = self.preparar_cenario(
+            scenario="retorno-atrasado",
+            status_ad="BLOQUEADO",
+            status_vpn="NP",
+            status_totvs="BLOQUEADO",
+        )
+
+        with patch(
+            "apps.block.business_service.consultar_usuarios_ad",
+            return_value=[self._consulta_liberado(vpn_status="NP", is_in_printi_acesso=False)],
+        ):
+            with patch.object(
+                self.service.business_service.totvs_service,
+                "consultar_usuarios_operacionais",
+                return_value=[
+                    {
+                        "success": True,
+                        "usuario_ad": colaborador.login_ad,
+                        "totvs_user_id": f"totvs-{colaborador.login_ad}",
+                        "totvs_status": "LIBERADO",
+                        "message": "Consulta TOTVS simulada com sucesso.",
+                        "user_found": True,
+                        "active": True,
+                    }
+                ],
+            ):
+                with patch("apps.notifications.providers.evolution.requests.post") as post_mock:
+                    mock_response = post_mock.return_value
+                    mock_response.status_code = 201
+                    mock_response.json.return_value = {"key": "value"}
+                    resumo = self.service.processar_verificacao_operacional_block()
+
+        self.assertEqual(resumo["total_sincronizados"], 1)
+        self.assertEqual(NotificationDivergenceAudit.objects.count(), 1)
+        self.assertEqual(
+            NotificationDelivery.objects.filter(
+                event_key="notifications.divergence.validated",
+                status=NotificationDelivery.STATUS_SENT,
+            ).count(),
+            1,
+        )
+        audit = NotificationDivergenceAudit.objects.get()
+        self.assertEqual(audit.system_name, "AD PRIN, TOTVS")
+        self.assertEqual(audit.details.get("affected_systems"), ["AD PRIN", "TOTVS"])
+        delivery = NotificationDelivery.objects.filter(
+            event_key="notifications.divergence.validated",
+            status=NotificationDelivery.STATUS_SENT,
+        ).get()
+        self.assertIn("Encontrada divergencia", delivery.message_preview)
+        self.assertIn("Arrumando o status no banco e na planilha", delivery.message_preview)
+        post_mock.assert_called()
+
     def test_verificacao_operacional_envia_notificacao_de_status_ao_final(self):
         self.preparar_cenario(
             scenario="retorno-atrasado",
@@ -563,6 +630,7 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
         notify_mock.assert_called_once()
         divergence_mock.assert_called_once()
         self.assertEqual(notify_mock.call_args.kwargs["task_key"], "block_operational_check")
+        self.assertTrue(notify_mock.call_args.kwargs["only_on_error"])
 
     def test_execucao_final_envia_notificacao_de_status_ao_final(self):
         self.preparar_cenario(
@@ -578,6 +646,7 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
 
         notify_mock.assert_called_once()
         self.assertEqual(notify_mock.call_args.kwargs["task_key"], "block_execution")
+        self.assertTrue(notify_mock.call_args.kwargs["only_on_error"])
 
     def test_verificacao_operacional_sincroniza_vpn_para_np_quando_usuario_nao_esta_no_grupo(self):
         colaborador, _ = self.preparar_cenario(

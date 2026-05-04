@@ -3,13 +3,23 @@ param(
     [string]$UsuariosJson,
 
     [Parameter(Mandatory = $false)]
-    [string]$UsuariosBase64
+    [string]$UsuariosBase64,
+
+    [Parameter(Mandatory = $false)]
+    [string]$AdServer = "",
+
+    [Parameter(Mandatory = $false)]
+    [string]$VpnGroup = "Printi_Acesso"
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
-$grupoVpn = "Printi_Acesso"
+$grupoVpn = $VpnGroup
+$adArgs = @{}
+if (-not [string]::IsNullOrWhiteSpace($AdServer)) {
+    $adArgs["Server"] = $AdServer
+}
 
 function New-ErrorPayload {
     param(
@@ -56,13 +66,20 @@ try {
         }
 
         try {
-            $user = Get-ADUser -Identity $usuarioAd -Properties MemberOf, SamAccountName, Enabled
+            $user = Get-ADUser -Identity $usuarioAd -Properties MemberOf, SamAccountName, Enabled @adArgs
             if (-not $user) {
                 throw "Usuario nao encontrado no AD"
             }
 
             $isInPrintiAcesso = $false
-            $groups = Get-ADPrincipalGroupMembership -Identity $user.SamAccountName | Select-Object -ExpandProperty Name
+            $groups = @(
+                $user.MemberOf |
+                ForEach-Object {
+                    if ($_ -match '^CN=([^,]+)') {
+                        $matches[1]
+                    }
+                }
+            )
             if ($groups -contains $grupoVpn) {
                 $isInPrintiAcesso = $true
             }
@@ -71,7 +88,7 @@ try {
             $alreadyEnabled = [bool]$user.Enabled
 
             if (-not $alreadyEnabled) {
-                Enable-ADAccount -Identity $user.SamAccountName
+                Enable-ADAccount -Identity $user.SamAccountName @adArgs
             }
 
             $results.Add(@{

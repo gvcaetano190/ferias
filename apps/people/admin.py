@@ -5,9 +5,9 @@ from apps.people.models import Acesso, Colaborador, Ferias, SyncLog
 
 @admin.register(Colaborador)
 class ColaboradorAdmin(admin.ModelAdmin):
-    list_display = ("nome", "email", "departamento", "gestor", "ativo")
+    list_display = ("nome", "email", "login_ad", "login_totvs", "departamento", "gestor", "ativo")
     list_filter = ("ativo", "departamento")
-    search_fields = ("nome", "email", "login_ad", "gestor")
+    search_fields = ("nome", "email", "login_ad", "login_totvs", "gestor")
 
 
 @admin.register(Ferias)

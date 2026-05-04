@@ -143,12 +143,17 @@ class TotvsIntegrationService:
         if not normalized_login:
             raise TotvsClientError("Login do colaborador nao informado para sincronizar status TOTVS.")
 
-        collaborator = Colaborador.objects.filter(login_ad__iexact=normalized_login).first()
+        collaborator = (
+            Colaborador.objects.filter(login_ad__iexact=normalized_login).first()
+            or Colaborador.objects.filter(login_totvs__iexact=normalized_login).first()
+        )
         if not collaborator:
-            raise TotvsClientError(f"Nenhum colaborador encontrado no banco com login_ad '{normalized_login}'.")
+            raise TotvsClientError(f"Nenhum colaborador encontrado no banco com login '{normalized_login}'.")
+
+        totvs_identifier = ((collaborator.login_totvs or "").strip() or normalized_login).lower()
 
         try:
-            resolved = self.consultar_usuario(normalized_login)
+            resolved = self.consultar_usuario(totvs_identifier)
         except TotvsClientError as exc:
             if exc.status_code == 404:
                 self.access_repository.upsert(
@@ -157,9 +162,9 @@ class TotvsIntegrationService:
                     status="NP",
                 )
                 return TotvsResolvedUser(
-                    identifier=normalized_login,
+                    identifier=totvs_identifier,
                     user_id="",
-                    username=normalized_login,
+                    username=totvs_identifier,
                     active=False,
                     status="NP",
                     payload={},
@@ -280,6 +285,7 @@ class TotvsIntegrationService:
         if not normalized:
             return None
         return (
-            Colaborador.objects.filter(login_ad__iexact=normalized).first()
+            Colaborador.objects.filter(login_totvs__iexact=normalized).first()
+            or Colaborador.objects.filter(login_ad__iexact=normalized).first()
             or Colaborador.objects.filter(email__iexact=normalized).first()
         )

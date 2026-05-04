@@ -149,3 +149,16 @@ class NotificationServiceTests(TestCase):
         self.assertEqual(delivery.status, NotificationDelivery.STATUS_SENT)
         self.assertIn("Sincronizacao da planilha", delivery.message_preview)
         post_mock.assert_called_once()
+
+    @patch("apps.notifications.providers.evolution.requests.post")
+    def test_notify_task_status_can_skip_success_messages_when_configured(self, post_mock):
+        delivery = NotificationService().notify_task_status(
+            task_key="block_execution",
+            task_label="Execucao final de block/desblock",
+            status="success",
+            summary="Tudo certo.",
+            only_on_error=True,
+        )
+
+        self.assertIsNone(delivery)
+        post_mock.assert_not_called()

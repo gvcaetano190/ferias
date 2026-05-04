@@ -116,6 +116,7 @@ class SpreadsheetSyncService:
                             "nome": record["nome"],
                             "email": record["email"],
                             "login_ad": record["login_ad"],
+                            "login_totvs": record.get("login_totvs") or "",
                             "aba": record["aba_origem"],
                             "data_saida": record["data_saida"],
                             "data_retorno": record["data_retorno"],
@@ -292,10 +293,15 @@ class SpreadsheetSyncService:
 
         email = (record.get("email") or "").strip().lower()
         login_ad = (record.get("login_ad") or "").strip().lower()
+        login_totvs = (record.get("login_totvs") or "").strip().lower()
         nome = (record.get("nome") or "").strip()
 
         if email:
             collaborator = Colaborador.objects.filter(email__iexact=email).first()
+            if collaborator:
+                return collaborator
+        if login_totvs:
+            collaborator = Colaborador.objects.filter(login_totvs__iexact=login_totvs).first()
             if collaborator:
                 return collaborator
         if login_ad:
@@ -372,6 +378,7 @@ class SpreadsheetSyncService:
             "unidade": self.first_match(header_lookup, ["RESP.", "RESP", "UNIDADE", "RESPONSAVEL", "RESPONSÁVEL"], 0),
             "nome": self.first_match(header_lookup, ["NOME", "FUNCIONÁRIO", "FUNCIONARIO", "COLABORADOR"], 1),
             "email": self.first_match(header_lookup, ["EMAIL", "E-MAIL", "MAIL"]),
+            "login_totvs": self.first_match(header_lookup, ["LOGIN TOTVS", "TOTVS LOGIN", "USUARIO TOTVS", "USUARIO RM"]),
             "motivo": self.first_match(header_lookup, ["MOTIVO", "TIPO", "RAZÃO", "RAZAO"], 2),
             "saida": self.first_match(header_lookup, ["SAÍDA", "SAIDA", "DATA SAÍDA", "DATA SAIDA", "INÍCIO", "INICIO"], 3),
             "retorno": self.first_match(header_lookup, ["RETORNO", "RETORNO/LIBERAÇÃO", "RETORNO/LIBERACAO", "LIBERAÇÃO", "LIBERACAO", "DATA RETORNO", "FIM"], 4),
@@ -393,6 +400,7 @@ class SpreadsheetSyncService:
                 continue
 
             raw_email = self.value_from_row(row, indexes["email"])
+            raw_login_totvs = self.value_from_row(row, indexes["login_totvs"])
             raw_start = self.value_from_row(row, indexes["saida"])
             raw_end = self.value_from_row(row, indexes["retorno"])
             start_date = self.normalize_date(self.parse_date(raw_start), month, year)
@@ -405,6 +413,7 @@ class SpreadsheetSyncService:
                 "nome": str(raw_name).strip(),
                 "email": email,
                 "login_ad": self.extract_login(email),
+                "login_totvs": self.clean_text(raw_login_totvs) or self.extract_login(email),
                 "unidade": self.clean_text(self.value_from_row(row, indexes["unidade"])),
                 "motivo": self.clean_text(self.value_from_row(row, indexes["motivo"])),
                 "data_saida": start_date.strftime("%Y-%m-%d"),
@@ -439,7 +448,10 @@ class SpreadsheetSyncService:
 
     def write_pending_csv(self, rows: list[dict[str, str]]) -> None:
         with settings.PENDING_SYNC_CSV.open("w", encoding="utf-8", newline="") as file_handle:
-            writer = csv.DictWriter(file_handle, fieldnames=["nome", "email", "login_ad", "aba", "data_saida", "data_retorno"])
+            writer = csv.DictWriter(
+                file_handle,
+                fieldnames=["nome", "email", "login_ad", "login_totvs", "aba", "data_saida", "data_retorno"],
+            )
             writer.writeheader()
             writer.writerows(rows)
 

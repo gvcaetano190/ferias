@@ -130,7 +130,6 @@ class NotificationService:
         dedupe_key = self._build_divergence_dedupe_key(
             usuario_ad=usuario_ad,
             email=email,
-            system_name=system_name,
             divergence_type=divergence_type,
             data_saida=data_saida,
             data_retorno=data_retorno,
@@ -195,7 +194,7 @@ class NotificationService:
                 provider=provider_config,
                 target=target,
                 destination_snapshot=target.destination,
-                message_preview=self._build_duplicate_message_preview(collaborator_name, system_name, real_status),
+                message_preview=self._build_duplicate_message_preview(collaborator_name, real_status),
                 status=NotificationDelivery.STATUS_SKIPPED,
                 error_message="Divergencia ja notificada anteriormente.",
             )
@@ -236,7 +235,12 @@ class NotificationService:
         status: str,
         summary: str,
         details: list[str] | None = None,
+        only_on_error: bool = False,
     ) -> NotificationDelivery | None:
+        normalized_status = (status or "").strip().lower()
+        if only_on_error and normalized_status in {"success", "sucesso", "skipped"}:
+            return None
+
         provider_config = self.get_default_enabled_provider()
         target = self.get_default_target(provider_config) if provider_config else None
         if provider_config is None or target is None:
@@ -266,7 +270,6 @@ class NotificationService:
         *,
         usuario_ad: str,
         email: str,
-        system_name: str,
         divergence_type: str,
         data_saida,
         data_retorno,
@@ -275,16 +278,15 @@ class NotificationService:
         return "|".join(
             [
                 identity,
-                system_name.strip().upper(),
                 divergence_type,
                 data_saida.isoformat() if data_saida else "-",
                 data_retorno.isoformat() if data_retorno else "-",
             ]
         )
 
-    def _build_duplicate_message_preview(self, collaborator_name: str, system_name: str, real_status: str) -> str:
+    def _build_duplicate_message_preview(self, collaborator_name: str, real_status: str) -> str:
         return (
-            f"Divergencia ja notificada para {collaborator_name} em {system_name}. "
+            f"Divergencia ja notificada para {collaborator_name}. "
             f"Status real confirmado: {real_status or '-'}."
         )
 
@@ -306,34 +308,25 @@ class NotificationService:
         data_saida,
         data_retorno,
     ) -> str:
-        acao_humana = "bloqueio" if initial_action == "BLOQUEAR" else "desbloqueio"
-        lines = [
-            "⚠️ Divergencia detectada entre planilha e Active Directory.",
-            f"Usuario: {collaborator_name}",
-            f"Login AD: {usuario_ad or '-'}",
-            f"Email: {email or '-'}",
-            f"Sistema: {system_name}",
-            f"Planilha pedia: {acao_humana} ({sheet_status or '-'})",
-            f"Status real no AD: {real_status or '-'}",
-            f"Status interno sincronizado para: {internal_status_after_sync or '-'}",
-        ]
-        if vpn_changed:
-            lines.extend(
-                [
-                    "VPN:",
-                    f"VPN na planilha/banco: {vpn_sheet_status or '-'}",
-                    f"VPN real pelo grupo Printi_Acesso: {vpn_real_status or '-'}",
-                    f"Status interno da VPN sincronizado para: {vpn_internal_status_after_sync or '-'}",
-                ]
-            )
-        lines.extend(
-            [
-                f"Saida: {data_saida.strftime('%d/%m/%Y') if data_saida else '-'}",
-                f"Retorno: {data_retorno.strftime('%d/%m/%Y') if data_retorno else '-'}",
-                "Favor ajustar a planilha para refletir a realidade operacional.",
-            ]
+        del (
+            usuario_ad,
+            email,
+            initial_action,
+            sheet_status,
+            real_status,
+            internal_status_after_sync,
+            vpn_sheet_status,
+            vpn_real_status,
+            vpn_internal_status_after_sync,
+            vpn_changed,
+            data_saida,
+            data_retorno,
         )
-        return "\n".join(lines)
+        message = (
+            f"Encontrada divergencia: {collaborator_name}. "
+            "Arrumando o status no banco e na planilha."
+        )
+        return message
 
     def _build_task_status_message(
         self,
@@ -344,7 +337,7 @@ class NotificationService:
         details: list[str],
     ) -> str:
         lines = [
-            f"📡 Tarefa finalizada: {task_label}",
+            f"Tarefa finalizada: {task_label}",
             f"Status: {status.upper()}",
             f"Resumo: {summary}",
         ]
