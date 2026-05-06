@@ -12,6 +12,12 @@ class ProviderSendResult:
 
 
 class BaseNotificationProvider:
-    def send_text(self, *, destination: str, text: str) -> ProviderSendResult:
+    def send_text(
+        self,
+        *,
+        destination: str,
+        text: str,
+        mentioned: list[str] | None = None,
+    ) -> ProviderSendResult:
         raise NotImplementedError
 

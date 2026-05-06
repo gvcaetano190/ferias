@@ -60,6 +60,7 @@
     <span>Falta {{ link.remaining_label }}</span>
     {% if link.metadata_key %}
       <form
+        class="inline-flex"
         method="post"
         action="{% url 'passwords:status' link.pk %}"
         hx-post="{% url 'passwords:status' link.pk %}"
@@ -67,8 +68,13 @@
         hx-swap="outerHTML"
       >
         {% csrf_token %}
-        <button class="rounded-full border border-slate-200 px-3 py-1 font-semibold text-slate-700">Consultar status</button>
+        <button type="submit" data-status-button class="rounded-full border border-slate-200 px-3 py-1 font-semibold text-slate-700 disabled:cursor-wait disabled:opacity-60">Consultar status</button>
       </form>
     {% endif %}
   </div>
+  {% if link.status_feedback %}
+    <div class="mt-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+      {{ link.status_feedback }}
+    </div>
+  {% endif %}
 </article>

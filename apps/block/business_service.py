@@ -482,6 +482,8 @@ class BlockBusinessService:
         return result
 
     def _ferias_from_verification_item(self, item: BlockVerificationItem):
+        from apps.people.models import Ferias
+
         collaborator = self.repository.obter_colaborador(item.colaborador_id)
         if collaborator is None:
             collaborator = SimpleNamespace(
@@ -492,9 +494,18 @@ class BlockBusinessService:
             )
         mes_ref = None
         ano_ref = None
-        if item.acao_final == "DESBLOQUEAR" and item.data_retorno:
-            mes_ref = item.data_retorno.month
-            ano_ref = item.data_retorno.year
+        ferias_ref = (
+            Ferias.objects.filter(
+                colaborador_id=item.colaborador_id,
+                data_saida=item.data_saida,
+                data_retorno=item.data_retorno,
+            )
+            .order_by("-updated_at", "-id")
+            .first()
+        )
+        if ferias_ref and ferias_ref.mes_ref and ferias_ref.ano_ref:
+            mes_ref = ferias_ref.mes_ref
+            ano_ref = ferias_ref.ano_ref
         elif item.data_saida:
             mes_ref = item.data_saida.month
             ano_ref = item.data_saida.year

@@ -27,6 +27,28 @@ class OperationalSettings(models.Model):
     onetimesecret_enabled = models.BooleanField(default=True)
     onetimesecret_email = models.EmailField(blank=True)
     onetimesecret_api_key = models.CharField(max_length=255, blank=True)
+    kanbanize_base_url = models.URLField(blank=True, default="https://.kanbanize.com")
+    kanbanize_api_key = models.CharField(max_length=120, blank=True)
+    kanbanize_board_id = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="ID do board Kanbanize permitido para operacoes dos scripts.",
+    )
+    kanbanize_checklist_contact = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text="Numero da pessoa a ser mencionada no WhatsApp para o checklist de devolucao.",
+    )
+    kanbanize_overdue_contact = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text="Numero da pessoa a ser mencionada no WhatsApp para cobranca de devolucao pendente.",
+    )
+    kanbanize_person_name_field_id = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Field ID do Kanbanize usado para ler o nome da pessoa dentro do card.",
+    )
     allowed_systems = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

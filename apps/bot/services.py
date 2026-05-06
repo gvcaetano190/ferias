@@ -98,6 +98,51 @@ MENSAGEM_AJUDA = (
 )
 
 
+def _format_ninja_devices(
+    nome: str,
+    *,
+    email: str = "",
+    login_ad: str = "",
+) -> str:
+    from apps.core.ninja_service import consultar_pessoa, traduzir_tipo
+
+    categorias = {
+        "Windows": "Notebook/Desktop",
+        "Mac": "Notebook/Desktop",
+        "Windows Server": "Servidor",
+        "Android": "Celular",
+    }
+
+    try:
+        devices = consultar_pessoa(nome, identificadores=[nome, email, login_ad])
+    except Exception:
+        logger.exception("[Bot] Falha ao consultar devices no Ninja para %s", nome)
+        return ""
+
+    if not devices:
+        return "\n\n🖥️ Ninja: nenhum device encontrado"
+
+    grupos: dict[str, list[str]] = {}
+    for item in devices:
+        hostname = item.get("displayName") or "-"
+        tipo = traduzir_tipo(item.get("nodeClass", ""))
+        termo = item.get("termo") or "Sem termo cadastrado"
+        categoria = categorias.get(tipo, "Outros dispositivos")
+        linhas_item = [f"• *{hostname}*"]
+        linhas_item.append(f"  Tipo: {tipo}")
+        linhas_item.append(f"  Termo: {termo}")
+        grupos.setdefault(categoria, []).append("\n".join(linhas_item))
+
+    linhas = ["", "", "🖥️ *Ninja:*"]
+    for categoria in ["Notebook/Desktop", "Celular", "Servidor", "Outros dispositivos"]:
+        itens = grupos.get(categoria)
+        if not itens:
+            continue
+        linhas.append(f"\n*{categoria}*")
+        linhas.extend(itens)
+    return "\n".join(linhas)
+
+
 def _fmt_lista(itens: list[dict], titulo: str) -> str:
     """Formata uma lista de colaboradores para exibicao no WhatsApp."""
     if not itens:
@@ -203,6 +248,12 @@ class BotService:
         if text.startswith("totvs "):
             return "consultar_totvs"
 
+        if text.startswith("chegou "):
+            return "kanbanize_chegou"
+
+        if text.startswith("prazo "):
+            return "kanbanize_prazo"
+
         if any(word in text for word in ["previsao", "previsão", "🔮 previsão"]):
             return "previsao"
 
@@ -304,6 +355,12 @@ class BotService:
         elif command == "consultar_totvs":
             termo = original_text[6:].strip()
             self._reply_consultar_totvs(sender, termo)
+        elif command == "kanbanize_chegou":
+            termo = original_text[7:].strip()
+            self._reply_kanbanize_chegou(sender, termo)
+        elif command == "kanbanize_prazo":
+            payload = original_text[6:].strip()
+            self._reply_kanbanize_prazo(sender, payload)
         elif command == "previsao":
             self._reply_previsao(sender, original_text)
         elif command == "agenda":
@@ -333,11 +390,11 @@ class BotService:
             timeout_seconds=cfg.timeout_seconds,
         )
 
-    def _reply_text(self, sender: str, text: str) -> None:
+    def _reply_text(self, sender: str, text: str, *, mentioned: list[str] | None = None) -> None:
         provider = self._get_provider()
         if not provider:
             return
-        result = provider.send_text(destination=sender, text=text)
+        result = provider.send_text(destination=sender, text=text, mentioned=mentioned)
         if not result.success:
             logger.error("[Bot] Falha ao enviar texto: %s", result.message)
 
@@ -355,6 +412,12 @@ class BotService:
             saida = dados['ferias_saida'].strftime('%d/%m/%Y')
             retorno = dados['ferias_retorno'].strftime('%d/%m/%Y')
             ferias_txt = f"Sai {saida}, Volta {retorno}"
+
+        ninja_txt = _format_ninja_devices(
+            dados["nome"],
+            email=dados["email"] or "",
+            login_ad=dados["login_ad"] or "",
+        )
             
         msg = (
             f"👤 *{dados['nome']}*\n"
@@ -366,7 +429,7 @@ class BotService:
             f"🔒 VPN: {dados['status_vpn']}\n"
             f"🔒 AD: {dados['status_ad']}"
         )
-        self._reply_text(sender, msg)
+        self._reply_text(sender, msg + ninja_txt)
 
     def _reply_buscar_gestor(self, sender: str, termo: str) -> None:
         from apps.bot.queries import BotQueryService
@@ -449,6 +512,23 @@ class BotService:
             return
 
         self._reply_text(sender, f"🧾 Totvs - {colaborador.nome}\nSTATUS: {status}")
+
+    def _reply_kanbanize_chegou(self, sender: str, termo: str) -> None:
+        from apps.kanbanize.services import KanbanizeArrivalCommandService
+
+        result = KanbanizeArrivalCommandService().execute(termo)
+        self._reply_text(sender, result.message, mentioned=result.mentioned)
+
+    def _reply_kanbanize_prazo(self, sender: str, payload: str) -> None:
+        from apps.kanbanize.services import KanbanizeAlertSnoozeService
+
+        payload = (payload or "").strip()
+        if " " not in payload:
+            self._reply_text(sender, "Use: prazo PRINTI715 09/05")
+            return
+        termo, raw_date = payload.rsplit(" ", 1)
+        result = KanbanizeAlertSnoozeService().execute(termo.strip(), raw_date.strip())
+        self._reply_text(sender, result.message)
 
     def _reply_previsao(self, sender: str, original_text: str) -> None:
         try:
