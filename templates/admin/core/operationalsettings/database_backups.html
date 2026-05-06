@@ -1,78 +1,286 @@
 {% extends "admin/base_site.html" %}
 
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .backup-admin-page {
+      max-width: 1100px;
+    }
+
+    .backup-admin-hero,
+    .backup-admin-section {
+      background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%);
+      border: 1px solid #d7e2eb;
+      border-radius: 16px;
+      box-shadow: 0 10px 24px rgba(15, 44, 69, 0.06);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .backup-admin-hero {
+      padding: 24px 28px;
+    }
+
+    .backup-admin-title {
+      margin: 0 0 8px;
+      color: #16344d;
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .backup-admin-subtitle {
+      margin: 0;
+      color: #4d6477;
+      font-size: 14px;
+      line-height: 1.6;
+      max-width: 760px;
+    }
+
+    .backup-admin-folder {
+      margin-top: 18px;
+      padding: 12px 14px;
+      background: #eef5fa;
+      border: 1px solid #d7e6f2;
+      border-radius: 12px;
+      color: #244764;
+      font-size: 13px;
+    }
+
+    .backup-admin-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      background: linear-gradient(90deg, #2c6789 0%, #3f7ba0 100%);
+      color: #fff;
+    }
+
+    .backup-admin-section-header h2 {
+      margin: 0;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .backup-admin-section-body {
+      padding: 22px;
+    }
+
+    .backup-admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .backup-admin-btn,
+    .backup-admin-btn:link,
+    .backup-admin-btn:visited {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid #214e6b;
+      background: #214e6b;
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .backup-admin-btn:hover {
+      background: #183b52;
+      color: #fff;
+    }
+
+    .backup-admin-btn-secondary,
+    .backup-admin-btn-secondary:link,
+    .backup-admin-btn-secondary:visited {
+      background: #fff;
+      color: #214e6b;
+      border-color: #b8cad8;
+    }
+
+    .backup-admin-btn-secondary:hover {
+      background: #f3f7fa;
+      color: #16344d;
+    }
+
+    .backup-admin-upload {
+      margin-bottom: 20px;
+      padding: 16px;
+      background: #f8fbfd;
+      border: 1px dashed #bfd0dd;
+      border-radius: 12px;
+    }
+
+    .backup-admin-upload label,
+    .backup-admin-restore-list-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #16344d;
+      font-weight: 700;
+    }
+
+    .backup-admin-help {
+      margin: 8px 0 0;
+      color: #5f7283;
+      font-size: 12px;
+    }
+
+    .backup-admin-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 14px;
+    }
+
+    .backup-admin-card {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 16px;
+      border: 1px solid #d7e2eb;
+      border-radius: 14px;
+      background: #fff;
+    }
+
+    .backup-admin-radio {
+      margin-top: 6px;
+    }
+
+    .backup-admin-card-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .backup-admin-card-title {
+      margin: 0 0 8px;
+      color: #16344d;
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .backup-admin-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .backup-admin-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #eef5fa;
+      color: #33556f;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .backup-admin-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .backup-admin-empty {
+      margin: 0;
+      padding: 18px;
+      border: 1px dashed #c8d6e1;
+      border-radius: 12px;
+      color: #5f7283;
+      background: #fbfdff;
+    }
+  </style>
+{% endblock %}
+
 {% block content %}
-  <div id="content-main">
-    <h1>Backup e restore do banco</h1>
-    <p>
-      Gere backups manuais do SQLite atual ou restaure um backup salvo.
-      Antes de restaurar, o sistema cria automaticamente um backup de seguranca.
-    </p>
-    <p>
-      Os backups listados abaixo sao lidos diretamente da pasta:
-      <strong>{{ backup_dir }}</strong>
-    </p>
+  <div id="content-main" class="backup-admin-page">
+    <section class="backup-admin-hero">
+      <h1 class="backup-admin-title">Backup e restore do banco</h1>
+      <p class="backup-admin-subtitle">
+        Gere backups manuais do SQLite atual ou restaure um backup salvo. Antes de cada restore,
+        o sistema cria automaticamente um backup de seguranca para permitir rollback rapido.
+      </p>
+      <div class="backup-admin-folder">
+        <strong>Pasta monitorada:</strong> {{ backup_dir }}
+      </div>
+    </section>
 
-    <div class="module aligned">
-      <h2>Criar backup agora</h2>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="create_backup">
-        <div class="submit-row">
-          <input type="submit" value="Criar backup" class="default">
-          <a href="{% url 'admin:core_operationalsettings_change' original.pk %}" class="button cancel-link">Voltar</a>
-        </div>
-      </form>
-    </div>
+    <section class="backup-admin-section">
+      <div class="backup-admin-section-header">
+        <h2>Criar backup agora</h2>
+      </div>
+      <div class="backup-admin-section-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create_backup">
+          <div class="backup-admin-actions">
+            <input type="submit" value="Criar backup" class="backup-admin-btn">
+            <a href="{% url 'admin:core_operationalsettings_change' original.pk %}" class="backup-admin-btn backup-admin-btn-secondary">Voltar</a>
+          </div>
+        </form>
+      </div>
+    </section>
 
-    <div class="module aligned">
-      <h2>Restaurar backup</h2>
-      {% if restore_form.non_field_errors %}
-        <ul class="errorlist">
-          {% for error in restore_form.non_field_errors %}
-            <li>{{ error }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-      <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="restore_backup">
+    <section class="backup-admin-section">
+      <div class="backup-admin-section-header">
+        <h2>Restaurar backup</h2>
+      </div>
+      <div class="backup-admin-section-body">
+        {% if restore_form.non_field_errors %}
+          <ul class="errorlist">
+            {% for error in restore_form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="restore_backup">
 
-        <fieldset class="module aligned">
-          <div class="form-row">
-            <div>
-              <label for="{{ restore_form.uploaded_backup.id_for_label }}">Enviar backup .sqlite</label>
-              {{ restore_form.uploaded_backup }}
-              <p class="help">Somente arquivos com extensao <code>.sqlite</code>.</p>
-              {% if restore_form.uploaded_backup.errors %}
-                <ul class="errorlist">
-                  {% for error in restore_form.uploaded_backup.errors %}
-                    <li>{{ error }}</li>
-                  {% endfor %}
-                </ul>
-              {% endif %}
-            </div>
+          <div class="backup-admin-upload">
+            <label for="{{ restore_form.uploaded_backup.id_for_label }}">Enviar backup .sqlite</label>
+            {{ restore_form.uploaded_backup }}
+            <p class="backup-admin-help">Somente arquivos com extensao <code>.sqlite</code>.</p>
+            {% if restore_form.uploaded_backup.errors %}
+              <ul class="errorlist">
+                {% for error in restore_form.uploaded_backup.errors %}
+                  <li>{{ error }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
           </div>
 
           {% if backups %}
             <div class="form-row">
-              <div>
-                <label>Ou escolha um backup salvo</label>
-                <ul style="margin: 0; padding-left: 0; list-style: none;">
+              <div style="width: 100%;">
+                <label class="backup-admin-restore-list-label">Ou escolha um backup salvo</label>
+                <ul class="backup-admin-list">
                   {% for backup in backups %}
-                    <li style="margin-bottom: 12px; border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px;">
-                      <label style="display: block; margin-bottom: 6px;">
-                        <input type="radio" name="backup_name" value="{{ backup.name }}">
-                        <strong>{{ backup.name }}</strong>
-                      </label>
-                      <div style="font-size: 12px; color: #555; margin-left: 22px;">
-                        <span>Criado/atualizado em {{ backup.modified_at|date:"d/m/Y H:i:s" }}</span>
-                        <span style="margin-left: 12px;">Tamanho: {{ backup.size_label }}</span>
-                        <a
-                          href="{% url 'admin:core_operationalsettings_database_backups_download' original.pk backup.name %}"
-                          style="margin-left: 12px;"
-                        >
-                          Baixar backup
-                        </a>
+                    <li class="backup-admin-card">
+                      <input class="backup-admin-radio" type="radio" name="backup_name" value="{{ backup.name }}">
+                      <div class="backup-admin-card-main">
+                        <p class="backup-admin-card-title">{{ backup.name }}</p>
+                        <div class="backup-admin-meta">
+                          <span class="backup-admin-chip">Data: {{ backup.modified_at|date:"d/m/Y H:i:s" }}</span>
+                          <span class="backup-admin-chip">Tamanho: {{ backup.size_label }}</span>
+                        </div>
+                        <div class="backup-admin-card-actions">
+                          <a
+                            href="{% url 'admin:core_operationalsettings_database_backups_download' original.pk backup.name %}"
+                            class="backup-admin-btn backup-admin-btn-secondary"
+                          >
+                            Download do backup
+                          </a>
+                        </div>
                       </div>
                     </li>
                   {% endfor %}
@@ -80,14 +288,14 @@
               </div>
             </div>
           {% else %}
-            <p>Nenhum backup salvo ainda.</p>
+            <p class="backup-admin-empty">Nenhum backup salvo ainda.</p>
           {% endif %}
-        </fieldset>
 
-        <div class="submit-row">
-          <input type="submit" value="Restaurar backup" class="default">
-        </div>
-      </form>
-    </div>
+          <div class="backup-admin-actions" style="margin-top: 18px;">
+            <input type="submit" value="Restaurar backup" class="backup-admin-btn">
+          </div>
+        </form>
+      </div>
+    </section>
   </div>
 {% endblock %}
