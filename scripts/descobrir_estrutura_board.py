@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Script para listar workflows, colunas e lanes de um board Kanbanize.
+Script para listar workflows, colunas e lanes do board Kanbanize configurado no Admin.
 Uso:
-  python scripts/descobrir_estrutura_board.py --board-id 123
+  python scripts/descobrir_estrutura_board.py
 """
 
 import os
@@ -19,46 +19,62 @@ django.setup()
 
 from apps.core.models import OperationalSettings
 from apps.kanbanize.client import KanbanizeAPI
+from apps.kanbanize.services import KanbanizeBoardStructureService
+
 
 def main():
-    parser = argparse.ArgumentParser(description="Descobrir estrutura de um Board do Kanbanize")
-    parser.add_argument("--board-id", type=int, required=True, help="ID do Board")
-    args = parser.parse_args()
+    argparse.ArgumentParser(
+        description="Descobrir estrutura do board Kanbanize configurado no Admin"
+    ).parse_args()
 
     settings = OperationalSettings.get_solo()
     base_url = settings.kanbanize_base_url
     api_key = settings.kanbanize_api_key
+    board_id = settings.kanbanize_board_id
 
     if not base_url or not api_key:
-        print("Erro: URL ou API Key do Kanbanize não configuradas no OperationalSettings (Admin).")
+        print("Erro: URL ou API Key do Kanbanize nao configuradas no OperationalSettings (Admin).")
+        sys.exit(1)
+    if not board_id:
+        print("Erro: ID do board Kanbanize nao configurado no OperationalSettings (Admin).")
         sys.exit(1)
 
     api = KanbanizeAPI(base_url, api_key)
-    
-    print(f"Buscando estrutura para o Board ID: {args.board_id}...")
-    res = api.descobrir_estrutura_board(args.board_id)
+    structure_service = KanbanizeBoardStructureService()
+
+    print(f"Buscando estrutura para o board configurado no Admin: {board_id}...")
+    res = api.descobrir_estrutura_board(board_id)
 
     if not res.get("sucesso"):
         print(f"Erro ao buscar estrutura: {res.get('mensagem')}")
         sys.exit(1)
 
     dados = res.get("dados", {})
-    
+    sync_counts = structure_service.sync_board_structure(board_id, dados)
+
+    print(
+        "Estrutura sincronizada no banco: "
+        f"{sync_counts['workflows']} workflows, "
+        f"{sync_counts['colunas']} colunas, "
+        f"{sync_counts['lanes']} lanes."
+    )
+
     print("\n=== Workflows ===")
-    for w in dados.get("workflows", []):
-        print(f"{w.get('name')} -> {w.get('workflow_id')}")
+    for workflow in dados.get("workflows", []):
+        print(f"{workflow.get('name')} -> {workflow.get('workflow_id')}")
 
     print("\n=== Colunas ===")
-    for c in dados.get("colunas", []):
-        print(f"{c.get('name')} -> {c.get('column_id')}")
+    for coluna in dados.get("colunas", []):
+        print(f"{coluna.get('name')} -> {coluna.get('column_id')}")
 
     print("\n=== Lanes / Swimlanes ===")
     lanes = dados.get("lanes", [])
     if lanes:
-        for l in lanes:
-            print(f"{l.get('name')} -> {l.get('lane_id')}")
+        for lane in lanes:
+            print(f"{lane.get('name')} -> {lane.get('lane_id')}")
     else:
         print("Nenhuma lane encontrada ou configurada.")
+
 
 if __name__ == "__main__":
     main()

@@ -56,6 +56,12 @@ def check_password_status(request, pk: int):
         return redirect("passwords:index")
 
     if request.headers.get("HX-Request"):
+        if result["viewed"]:
+            password_link.status_feedback = "Link ja visualizado."
+        elif result["raw_state"] == "expired":
+            password_link.status_feedback = "Link expirado."
+        else:
+            password_link.status_feedback = "Link ainda nao foi visualizado."
         return render(request, "passwords/partials/history_card.html", {"link": password_link})
 
     if result["viewed"]:

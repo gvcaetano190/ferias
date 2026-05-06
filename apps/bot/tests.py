@@ -100,6 +100,16 @@ class BotCommandParsingTests(SimpleTestCase):
         self.assertEqual(service._parse_command("previsao amanha"), "previsao")
         self.assertEqual(service._parse_command("previsao maio"), "previsao")
 
+    def test_parse_command_identifies_kanbanize_arrival(self) -> None:
+        service = BotService()
+
+        self.assertEqual(service._parse_command("chegou printi715"), "kanbanize_chegou")
+
+    def test_parse_command_identifies_kanbanize_deadline(self) -> None:
+        service = BotService()
+
+        self.assertEqual(service._parse_command("prazo printi715 09/05"), "kanbanize_prazo")
+
 
 class BotTotvsReplyTests(SimpleTestCase):
     @mock.patch("apps.bot.services.BotService._reply_text")
@@ -184,3 +194,111 @@ class BotTotvsReplyTests(SimpleTestCase):
         mensagem = reply_mock.call_args.args[1]
         self.assertIn("Totvs - Gabriel Vinicius Caetano", mensagem)
         self.assertIn("STATUS: DESBLOQUEADO", mensagem)
+
+
+class BotKanbanizeReplyTests(SimpleTestCase):
+    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.kanbanize.services.KanbanizeArrivalCommandService.execute")
+    def test_reply_kanbanize_chegou_returns_service_message(
+        self,
+        execute_mock,
+        reply_mock,
+    ) -> None:
+        from apps.kanbanize.services import KanbanizeCommandResult
+
+        execute_mock.return_value = KanbanizeCommandResult(
+            success=True,
+            message="Máquina PRINTI715 movida para Done.\n@5511971001919 favor fazer o checklist de devolução.",
+            mentioned=["5511971001919"],
+        )
+
+        BotService()._reply_kanbanize_chegou("destino", "PRINTI715")
+
+        execute_mock.assert_called_once_with("PRINTI715")
+        reply_mock.assert_called_once_with(
+            "destino",
+            "Máquina PRINTI715 movida para Done.\n@5511971001919 favor fazer o checklist de devolução.",
+            mentioned=["5511971001919"],
+        )
+
+    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.kanbanize.services.KanbanizeAlertSnoozeService.execute")
+    def test_reply_kanbanize_prazo_returns_service_message(
+        self,
+        execute_mock,
+        reply_mock,
+    ) -> None:
+        from apps.kanbanize.services import KanbanizeCommandResult
+
+        execute_mock.return_value = KanbanizeCommandResult(
+            success=True,
+            message="Prazo registrado para PRINTI715 até 09/05/2026.",
+        )
+
+        BotService()._reply_kanbanize_prazo("destino", "PRINTI715 09/05")
+
+        execute_mock.assert_called_once_with("PRINTI715", "09/05")
+        reply_mock.assert_called_once_with(
+            "destino",
+            "Prazo registrado para PRINTI715 até 09/05/2026.",
+        )
+class BotBuscarColaboradorNinjaTests(SimpleTestCase):
+    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.bot.services._format_ninja_devices")
+    @mock.patch("apps.bot.queries.BotQueryService.buscar_colaborador")
+    def test_reply_buscar_colaborador_includes_ninja_section(
+        self,
+        buscar_mock,
+        ninja_mock,
+        reply_mock,
+    ) -> None:
+        buscar_mock.return_value = {
+            "nome": "Ana Luisa",
+            "email": "ana@printi.com.br",
+            "login_ad": "ana.calderano",
+            "departamento": "Grandes Contas",
+            "gestor": "Luiz Fernando",
+            "ferias_saida": None,
+            "ferias_retorno": None,
+            "status_vpn": "—",
+            "status_ad": "—",
+        }
+        ninja_mock.return_value = "\n\n🖥️ *Ninja:*\n• NOTE123 (Windows)\n  Termo: Sem termo cadastrado"
+
+        BotService()._reply_buscar_colaborador("destino", "ana")
+
+        reply_mock.assert_called_once()
+        mensagem = reply_mock.call_args.args[1]
+        self.assertIn("Ana Luisa", mensagem)
+        self.assertIn("🖥️ *Ninja:*", mensagem)
+        self.assertIn("NOTE123 (Windows)", mensagem)
+
+    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.bot.services._format_ninja_devices")
+    @mock.patch("apps.bot.queries.BotQueryService.buscar_colaborador")
+    def test_reply_buscar_colaborador_keeps_base_message_when_ninja_is_empty(
+        self,
+        buscar_mock,
+        ninja_mock,
+        reply_mock,
+    ) -> None:
+        buscar_mock.return_value = {
+            "nome": "Ana Luisa",
+            "email": "ana@printi.com.br",
+            "login_ad": "ana.calderano",
+            "departamento": "Grandes Contas",
+            "gestor": "Luiz Fernando",
+            "ferias_saida": None,
+            "ferias_retorno": None,
+            "status_vpn": "—",
+            "status_ad": "—",
+        }
+        ninja_mock.return_value = ""
+
+        BotService()._reply_buscar_colaborador("destino", "ana")
+
+        reply_mock.assert_called_once()
+        mensagem = reply_mock.call_args.args[1]
+        self.assertIn("Ana Luisa", mensagem)
+        self.assertIn("AD:", mensagem)
+        self.assertNotIn("🖥️ *Ninja:*", mensagem)

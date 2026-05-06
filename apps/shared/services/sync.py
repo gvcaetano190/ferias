@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import contextlib
 import csv
 import hashlib
+import os
 import re
 from datetime import date, datetime
+from typing import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -85,6 +88,63 @@ class SpreadsheetSyncService:
         settings.PENDING_SYNC_CSV.parent.mkdir(parents=True, exist_ok=True)
 
     def run(self, force: bool = False, notify: bool = True) -> dict[str, Any]:
+        with self._single_run_lock() as acquired:
+            if not acquired:
+                payload = {
+                    "status": "skipped",
+                    "message": "Sincronizacao da planilha ja esta em execucao.",
+                    "records": 0,
+                    "sheets": 0,
+                    "pending": 0,
+                    "file": "-",
+                }
+                if notify:
+                    self._notify_sync_status(payload, force=force)
+                return payload
+            return self._run_locked(force=force, notify=notify)
+
+    @contextlib.contextmanager
+    def _single_run_lock(self) -> Iterator[bool]:
+        lock_path = settings.DATA_DIR / "spreadsheet_sync.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        handle = lock_path.open("a+b")
+        acquired = False
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                try:
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    acquired = True
+                except OSError:
+                    yield False
+                    return
+            else:
+                import fcntl
+
+                try:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    acquired = True
+                except OSError:
+                    yield False
+                    return
+            yield True
+        finally:
+            try:
+                if acquired and os.name == "nt":
+                    import msvcrt
+
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                elif acquired:
+                    import fcntl
+
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            finally:
+                handle.close()
+
+    def _run_locked(self, force: bool = False, notify: bool = True) -> dict[str, Any]:
         if not self.operational_settings.sync_enabled:
             payload = {"status": "disabled", "message": "Sincronizacao desabilitada no admin."}
             if notify:
@@ -210,6 +270,7 @@ class SpreadsheetSyncService:
                 f"Pendencias: {payload.get('pending', 0)}",
                 f"Arquivo: {payload.get('file', '-')}",
             ],
+            only_on_error=True,
         )
 
     def reconcile_operational_sync_data(
@@ -381,7 +442,20 @@ class SpreadsheetSyncService:
             "login_totvs": self.first_match(header_lookup, ["LOGIN TOTVS", "TOTVS LOGIN", "USUARIO TOTVS", "USUARIO RM"]),
             "motivo": self.first_match(header_lookup, ["MOTIVO", "TIPO", "RAZÃO", "RAZAO"], 2),
             "saida": self.first_match(header_lookup, ["SAÍDA", "SAIDA", "DATA SAÍDA", "DATA SAIDA", "INÍCIO", "INICIO"], 3),
-            "retorno": self.first_match(header_lookup, ["RETORNO", "RETORNO/LIBERAÇÃO", "RETORNO/LIBERACAO", "LIBERAÇÃO", "LIBERACAO", "DATA RETORNO", "FIM"], 4),
+            "retorno": self.first_match(
+                header_lookup,
+                [
+                    "RETORNO",
+                    "RETORNO/LIBERAÇÃO",
+                    "RETORNO/LIBERACAO",
+                    "LIBERAÇÃO",
+                    "LIBERACAO",
+                    "DATA RETORNO",
+                    "FIM",
+                    "E",
+                ],
+                6,
+            ),
             "gestor": next((idx for name, idx in header_lookup.items() if "GESTOR" in name), None),
         }
 

@@ -162,6 +162,22 @@
 </section>
 
 <script>
+  function setButtonFeedback(button, nextText, restoreDelay = 1200) {
+    if (!button) {
+      return;
+    }
+
+    const previous = button.dataset.originalText || button.textContent;
+    button.dataset.originalText = previous;
+    button.textContent = nextText;
+
+    if (restoreDelay > 0) {
+      window.setTimeout(() => {
+        button.textContent = previous;
+      }, restoreDelay);
+    }
+  }
+
   function bindCollaboratorLookup() {
     const input = document.getElementById("id_nome_pessoa");
     const hiddenId = document.getElementById("id_colaborador_id");
@@ -234,15 +250,33 @@
       return;
     }
 
+    const text = target.textContent.trim();
+    if (!text) {
+      setButtonFeedback(button, "Sem conteudo", 1600);
+      return;
+    }
+
     try {
-      await navigator.clipboard.writeText(target.textContent.trim());
-      const previous = button.textContent;
-      button.textContent = "Copiado";
-      setTimeout(() => {
-        button.textContent = previous;
-      }, 1200);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const fallback = document.createElement("textarea");
+        fallback.value = text;
+        fallback.setAttribute("readonly", "");
+        fallback.style.position = "absolute";
+        fallback.style.left = "-9999px";
+        document.body.appendChild(fallback);
+        fallback.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(fallback);
+        if (!copied) {
+          throw new Error("Clipboard copy command returned false.");
+        }
+      }
+      setButtonFeedback(button, "Copiado");
     } catch (error) {
       console.error(error);
+      setButtonFeedback(button, "Falhou ao copiar", 1800);
     }
   }
 
@@ -281,5 +315,24 @@
     setShareMode(document.getElementById("id_share_mode")?.value || "password");
   });
   document.addEventListener("htmx:afterSwap", bindCollaboratorLookup);
+  document.addEventListener("htmx:beforeRequest", (event) => {
+    const button = event.target?.querySelector?.("[data-status-button]");
+    if (!button) {
+      return;
+    }
+
+    button.dataset.originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Consultando...";
+  });
+  document.addEventListener("htmx:responseError", (event) => {
+    const button = event.target?.querySelector?.("[data-status-button]");
+    if (!button) {
+      return;
+    }
+
+    button.disabled = false;
+    setButtonFeedback(button, "Falha ao consultar", 1800);
+  });
 </script>
 {% endblock %}

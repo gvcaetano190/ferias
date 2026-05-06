@@ -18,6 +18,18 @@ class DatabaseBackupFile:
     size: int
     modified_at: datetime
 
+    @property
+    def size_label(self) -> str:
+        units = ["bytes", "KB", "MB", "GB", "TB"]
+        size = float(self.size)
+        unit_index = 0
+        while size >= 1024 and unit_index < len(units) - 1:
+            size /= 1024
+            unit_index += 1
+        if unit_index == 0:
+            return f"{int(size)} {units[unit_index]}"
+        return f"{size:.1f} {units[unit_index]}"
+
 
 class DatabaseAdminService:
     def __init__(

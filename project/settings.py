@@ -87,6 +87,9 @@ DATABASES = {
             "DJANGO_DATABASE_PATH",
             str(BASE_DIR / "data" / "controle_ferias_django.sqlite"),
         ),
+        "OPTIONS": {
+            "timeout": 30,
+        },
     }
 }
 

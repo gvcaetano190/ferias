@@ -52,10 +52,15 @@ class BlockRepository:
 
     def buscar_para_desbloqueio_na_data(self, target_date: date):
         window_start = self._janela_operacional_inicio()
+        active_vacation_collaborators = Ferias.objects.filter(
+            data_saida__lte=target_date,
+            data_retorno__gt=target_date,
+        ).values("colaborador_id")
         return (
             Ferias.objects.select_related("colaborador")
             .filter(data_retorno__lte=target_date)
             .filter(data_retorno__gte=window_start)
+            .exclude(colaborador_id__in=active_vacation_collaborators)
             .exclude(colaborador__login_ad__isnull=True)
             .exclude(colaborador__login_ad__exact="")
             .order_by("colaborador__nome", "-data_retorno", "-data_saida")

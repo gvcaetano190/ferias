@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tempfile
+from datetime import date
 from unittest.mock import patch
 
 from django.test import TransactionTestCase
@@ -104,6 +105,34 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
             }
             for identifier in identifiers
         ]
+
+    def test_ferias_from_verification_item_prefere_mes_ref_persistido_da_planilha(self):
+        colaborador = self.criar_colaborador_teste()
+        ferias = Ferias.objects.create(
+            colaborador=colaborador,
+            data_saida=date(2026, 4, 6),
+            data_retorno=date(2026, 5, 5),
+            mes_ref=4,
+            ano_ref=2026,
+        )
+        run = BlockVerificationRun.objects.create()
+        item = BlockVerificationItem.objects.create(
+            run=run,
+            colaborador_id=colaborador.id,
+            colaborador_nome=colaborador.nome,
+            usuario_ad=colaborador.login_ad or "",
+            email=colaborador.email or "",
+            data_saida=ferias.data_saida,
+            data_retorno=ferias.data_retorno,
+            acao_inicial=BlockVerificationItem.ACTION_UNLOCK,
+            acao_final=BlockVerificationItem.ACTION_UNLOCK,
+            resultado_verificacao=BlockVerificationItem.OUTCOME_KEPT,
+        )
+
+        resultado = self.service.business_service._ferias_from_verification_item(item)
+
+        self.assertEqual(resultado.mes_ref, 4)
+        self.assertEqual(resultado.ano_ref, 2026)
 
     def _resolver_colaborador_por_login(self, identifier):
         return self.service.business_service.repository.obter_colaborador_por_login_ou_email(

@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib import admin, messages
-from django.http import HttpResponseRedirect
+from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 
@@ -20,6 +20,10 @@ class DatabaseRestoreAdminForm(forms.Form):
         uploaded_backup = cleaned.get("uploaded_backup")
         if not backup_name and not uploaded_backup:
             raise forms.ValidationError("Selecione um backup salvo ou envie um arquivo .sqlite.")
+        if uploaded_backup:
+            file_name = (uploaded_backup.name or "").lower()
+            if not file_name.endswith(".sqlite"):
+                self.add_error("uploaded_backup", "Envie somente arquivos com extensao .sqlite.")
         return cleaned
 
 
@@ -79,6 +83,11 @@ class OperationalSettingsAdmin(admin.ModelAdmin):
                 "<path:object_id>/database-backups/",
                 self.admin_site.admin_view(self.database_backups_view),
                 name="core_operationalsettings_database_backups",
+            ),
+            path(
+                "<path:object_id>/database-backups/download/<str:backup_name>/",
+                self.admin_site.admin_view(self.download_backup_view),
+                name="core_operationalsettings_database_backups_download",
             ),
         ]
         return custom_urls + urls
@@ -164,6 +173,7 @@ class OperationalSettingsAdmin(admin.ModelAdmin):
             "opts": self.model._meta,
             "original": settings_obj,
             "title": "Backup e restore do banco",
+            "backup_dir": backup_service.backup_dir,
             "backups": backup_service.list_backups(),
             "restore_form": restore_form,
         }
@@ -171,4 +181,20 @@ class OperationalSettingsAdmin(admin.ModelAdmin):
             request,
             "admin/core/operationalsettings/database_backups.html",
             context,
+        )
+
+    def download_backup_view(self, request, object_id, backup_name):
+        settings_obj = self.get_object(request, object_id)
+        if settings_obj is None:
+            raise Http404("Configuracao operacional nao encontrada.")
+
+        backup_service = DatabaseAdminService()
+        backup_path = backup_service.find_backup(backup_name)
+        if backup_path is None:
+            raise Http404("Backup nao encontrado.")
+
+        return FileResponse(
+            backup_path.open("rb"),
+            as_attachment=True,
+            filename=backup_path.name,
         )

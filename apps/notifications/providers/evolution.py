@@ -27,6 +27,17 @@ class EvolutionWhatsAppProvider(BaseNotificationProvider):
             digits = f"55{digits}"
         return digits
 
+    def format_mentioned(self, raw_destination: str) -> str:
+        value = (raw_destination or "").strip()
+        if not value:
+            return ""
+        if "@" in value:
+            return value
+        digits = "".join(char for char in value if char.isdigit())
+        if not digits.startswith("55") and len(digits) >= 10:
+            digits = f"55{digits}"
+        return f"{digits}@s.whatsapp.net" if digits else ""
+
     def _base_url(self) -> str:
         """Extrai a URL base da Evolution API a partir do endpoint de sendText."""
         # endpoint_url é algo como: http://host:8081/message/sendText/instancia
@@ -46,7 +57,13 @@ class EvolutionWhatsAppProvider(BaseNotificationProvider):
             h["apikey"] = self.api_key
         return h
 
-    def send_text(self, *, destination: str, text: str) -> ProviderSendResult:
+    def send_text(
+        self,
+        *,
+        destination: str,
+        text: str,
+        mentioned: list[str] | None = None,
+    ) -> ProviderSendResult:
         if requests is None:
             return ProviderSendResult(success=False, message="Biblioteca requests nao disponivel.")
         if not self.endpoint_url:
@@ -60,6 +77,13 @@ class EvolutionWhatsAppProvider(BaseNotificationProvider):
             "number": destination_value,
             "text": text,
         }
+        mentioned_values = []
+        for item in mentioned or []:
+            formatted = self.format_mentioned(item)
+            if formatted:
+                mentioned_values.append(formatted)
+        if mentioned_values:
+            payload["mentioned"] = mentioned_values
         try:
             response = requests.post(
                 self.endpoint_url,
