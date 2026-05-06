@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.reports.apps.ReportsConfig",
     "apps.bot.apps.BotConfig",
     "apps.totvs.apps.TotvsConfig",
+    "apps.kanbanize.apps.KanbanizeConfig",
     "django_q",
 ]
 

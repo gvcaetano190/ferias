@@ -27,6 +27,8 @@ class OperationalSettings(models.Model):
     onetimesecret_enabled = models.BooleanField(default=True)
     onetimesecret_email = models.EmailField(blank=True)
     onetimesecret_api_key = models.CharField(max_length=255, blank=True)
+    kanbanize_base_url = models.URLField(blank=True, default="https://.kanbanize.com")
+    kanbanize_api_key = models.CharField(max_length=120, blank=True)
     allowed_systems = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
