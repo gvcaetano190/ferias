@@ -7,6 +7,10 @@
       Gere backups manuais do SQLite atual ou restaure um backup salvo.
       Antes de restaurar, o sistema cria automaticamente um backup de seguranca.
     </p>
+    <p>
+      Os backups listados abaixo sao lidos diretamente da pasta:
+      <strong>{{ backup_dir }}</strong>
+    </p>
 
     <div class="module aligned">
       <h2>Criar backup agora</h2>
@@ -38,6 +42,7 @@
             <div>
               <label for="{{ restore_form.uploaded_backup.id_for_label }}">Enviar backup .sqlite</label>
               {{ restore_form.uploaded_backup }}
+              <p class="help">Somente arquivos com extensao <code>.sqlite</code>.</p>
               {% if restore_form.uploaded_backup.errors %}
                 <ul class="errorlist">
                   {% for error in restore_form.uploaded_backup.errors %}
@@ -52,13 +57,23 @@
             <div class="form-row">
               <div>
                 <label>Ou escolha um backup salvo</label>
-                <ul style="margin: 0; padding-left: 18px;">
+                <ul style="margin: 0; padding-left: 0; list-style: none;">
                   {% for backup in backups %}
-                    <li style="margin-bottom: 8px;">
-                      <label>
+                    <li style="margin-bottom: 12px; border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px;">
+                      <label style="display: block; margin-bottom: 6px;">
                         <input type="radio" name="backup_name" value="{{ backup.name }}">
-                        {{ backup.name }} - {{ backup.modified_at|date:"d/m/Y H:i:s" }} - {{ backup.size }} bytes
+                        <strong>{{ backup.name }}</strong>
                       </label>
+                      <div style="font-size: 12px; color: #555; margin-left: 22px;">
+                        <span>Criado/atualizado em {{ backup.modified_at|date:"d/m/Y H:i:s" }}</span>
+                        <span style="margin-left: 12px;">Tamanho: {{ backup.size_label }}</span>
+                        <a
+                          href="{% url 'admin:core_operationalsettings_database_backups_download' original.pk backup.name %}"
+                          style="margin-left: 12px;"
+                        >
+                          Baixar backup
+                        </a>
+                      </div>
                     </li>
                   {% endfor %}
                 </ul>
