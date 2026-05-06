@@ -5,7 +5,12 @@
   {% if original %}
     <li>
       <a href="{% url 'admin:core_operationalsettings_restart_application' original.pk %}">
-        Reiniciar aplicação web
+        Reiniciar aplicacao web
+      </a>
+    </li>
+    <li>
+      <a href="{% url 'admin:core_operationalsettings_database_backups' original.pk %}">
+        Backup e restore do banco
       </a>
     </li>
   {% endif %}

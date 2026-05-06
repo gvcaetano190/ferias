@@ -1,0 +1,78 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <div id="content-main">
+    <h1>Backup e restore do banco</h1>
+    <p>
+      Gere backups manuais do SQLite atual ou restaure um backup salvo.
+      Antes de restaurar, o sistema cria automaticamente um backup de seguranca.
+    </p>
+
+    <div class="module aligned">
+      <h2>Criar backup agora</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_backup">
+        <div class="submit-row">
+          <input type="submit" value="Criar backup" class="default">
+          <a href="{% url 'admin:core_operationalsettings_change' original.pk %}" class="button cancel-link">Voltar</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="module aligned">
+      <h2>Restaurar backup</h2>
+      {% if restore_form.non_field_errors %}
+        <ul class="errorlist">
+          {% for error in restore_form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="restore_backup">
+
+        <fieldset class="module aligned">
+          <div class="form-row">
+            <div>
+              <label for="{{ restore_form.uploaded_backup.id_for_label }}">Enviar backup .sqlite</label>
+              {{ restore_form.uploaded_backup }}
+              {% if restore_form.uploaded_backup.errors %}
+                <ul class="errorlist">
+                  {% for error in restore_form.uploaded_backup.errors %}
+                    <li>{{ error }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if backups %}
+            <div class="form-row">
+              <div>
+                <label>Ou escolha um backup salvo</label>
+                <ul style="margin: 0; padding-left: 18px;">
+                  {% for backup in backups %}
+                    <li style="margin-bottom: 8px;">
+                      <label>
+                        <input type="radio" name="backup_name" value="{{ backup.name }}">
+                        {{ backup.name }} - {{ backup.modified_at|date:"d/m/Y H:i:s" }} - {{ backup.size }} bytes
+                      </label>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+          {% else %}
+            <p>Nenhum backup salvo ainda.</p>
+          {% endif %}
+        </fieldset>
+
+        <div class="submit-row">
+          <input type="submit" value="Restaurar backup" class="default">
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

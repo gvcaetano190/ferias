@@ -2,8 +2,16 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+.env
+.env.*
+!.env.example
+db.sqlite3
 data/*.sqlite
 data/*.sqlite3
+data/backups/
+data/logs/
+data/*.csv
+data/*.lock
 downloads/
 staticfiles/
 
