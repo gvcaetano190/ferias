@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone as dt_timezone
+from pathlib import Path
 from unittest import mock
 
 from django.test import SimpleTestCase
@@ -110,6 +111,11 @@ class BotCommandParsingTests(SimpleTestCase):
 
         self.assertEqual(service._parse_command("prazo printi715 09/05"), "kanbanize_prazo")
 
+    def test_parse_command_identifies_docusign_term_lookup(self) -> None:
+        service = BotService()
+
+        self.assertEqual(service._parse_command("printi823"), "docusign_busca")
+
 
 class BotTotvsReplyTests(SimpleTestCase):
     @mock.patch("apps.bot.services.BotService._reply_text")
@@ -208,7 +214,7 @@ class BotKanbanizeReplyTests(SimpleTestCase):
 
         execute_mock.return_value = KanbanizeCommandResult(
             success=True,
-            message="Máquina PRINTI715 movida para Done.\n@5511971001919 favor fazer o checklist de devolução.",
+            message="Maquina PRINTI715 movida para Done.\n@5511971001919 favor fazer o checklist de devolucao.",
             mentioned=["5511971001919"],
         )
 
@@ -217,7 +223,7 @@ class BotKanbanizeReplyTests(SimpleTestCase):
         execute_mock.assert_called_once_with("PRINTI715")
         reply_mock.assert_called_once_with(
             "destino",
-            "Máquina PRINTI715 movida para Done.\n@5511971001919 favor fazer o checklist de devolução.",
+            "Maquina PRINTI715 movida para Done.\n@5511971001919 favor fazer o checklist de devolucao.",
             mentioned=["5511971001919"],
         )
 
@@ -232,7 +238,7 @@ class BotKanbanizeReplyTests(SimpleTestCase):
 
         execute_mock.return_value = KanbanizeCommandResult(
             success=True,
-            message="Prazo registrado para PRINTI715 até 09/05/2026.",
+            message="Prazo registrado para PRINTI715 ate 09/05/2026.",
         )
 
         BotService()._reply_kanbanize_prazo("destino", "PRINTI715 09/05")
@@ -240,8 +246,10 @@ class BotKanbanizeReplyTests(SimpleTestCase):
         execute_mock.assert_called_once_with("PRINTI715", "09/05")
         reply_mock.assert_called_once_with(
             "destino",
-            "Prazo registrado para PRINTI715 até 09/05/2026.",
+            "Prazo registrado para PRINTI715 ate 09/05/2026.",
         )
+
+
 class BotBuscarColaboradorNinjaTests(SimpleTestCase):
     @mock.patch("apps.bot.services.BotService._reply_text")
     @mock.patch("apps.bot.services._format_ninja_devices")
@@ -260,17 +268,17 @@ class BotBuscarColaboradorNinjaTests(SimpleTestCase):
             "gestor": "Luiz Fernando",
             "ferias_saida": None,
             "ferias_retorno": None,
-            "status_vpn": "—",
-            "status_ad": "—",
+            "status_vpn": "-",
+            "status_ad": "-",
         }
-        ninja_mock.return_value = "\n\n🖥️ *Ninja:*\n• NOTE123 (Windows)\n  Termo: Sem termo cadastrado"
+        ninja_mock.return_value = "\n\nNinja:\nNOTE123 (Windows)\nTermo: Sem termo cadastrado"
 
         BotService()._reply_buscar_colaborador("destino", "ana")
 
         reply_mock.assert_called_once()
         mensagem = reply_mock.call_args.args[1]
         self.assertIn("Ana Luisa", mensagem)
-        self.assertIn("🖥️ *Ninja:*", mensagem)
+        self.assertIn("Ninja:", mensagem)
         self.assertIn("NOTE123 (Windows)", mensagem)
 
     @mock.patch("apps.bot.services.BotService._reply_text")
@@ -290,8 +298,8 @@ class BotBuscarColaboradorNinjaTests(SimpleTestCase):
             "gestor": "Luiz Fernando",
             "ferias_saida": None,
             "ferias_retorno": None,
-            "status_vpn": "—",
-            "status_ad": "—",
+            "status_vpn": "-",
+            "status_ad": "-",
         }
         ninja_mock.return_value = ""
 
@@ -301,4 +309,53 @@ class BotBuscarColaboradorNinjaTests(SimpleTestCase):
         mensagem = reply_mock.call_args.args[1]
         self.assertIn("Ana Luisa", mensagem)
         self.assertIn("AD:", mensagem)
-        self.assertNotIn("🖥️ *Ninja:*", mensagem)
+        self.assertNotIn("Ninja:", mensagem)
+
+
+class BotDocuSignReplyTests(SimpleTestCase):
+    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.bot.services.BotService._reply_file")
+    @mock.patch("apps.docusign.services.DocuSignService.process_term")
+    def test_reply_docusign_sends_pdf_when_document_is_completed(
+        self,
+        process_mock,
+        reply_file_mock,
+        reply_text_mock,
+    ) -> None:
+        from apps.docusign.services import DocuSignSearchResult
+
+        with mock.patch("pathlib.Path.exists", return_value=True), mock.patch(
+            "pathlib.Path.read_bytes",
+            return_value=b"%PDF-1.4",
+        ):
+            process_mock.return_value = DocuSignSearchResult(
+                term="PRINTI823",
+                status="completed",
+                message="Sucesso! O arquivo foi salvo.",
+                downloaded_file="PRINTI823_documento_concluido.pdf",
+                downloaded_path=Path("C:/tmp/PRINTI823_documento_concluido.pdf"),
+            )
+
+            BotService()._reply_docusign("destino", "PRINTI823")
+
+        reply_text_mock.assert_not_called()
+        reply_file_mock.assert_called_once()
+
+    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.docusign.services.DocuSignService.process_term")
+    def test_reply_docusign_only_sends_text_when_document_is_pending(
+        self,
+        process_mock,
+        reply_text_mock,
+    ) -> None:
+        from apps.docusign.services import DocuSignSearchResult
+
+        process_mock.return_value = DocuSignSearchResult(
+            term="PRINTI823",
+            status="pending",
+            message="O documento esta pendente.",
+        )
+
+        BotService()._reply_docusign("destino", "PRINTI823")
+
+        reply_text_mock.assert_called_once_with("destino", "O documento esta pendente.")

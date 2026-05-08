@@ -21,3 +21,14 @@ class BaseNotificationProvider:
     ) -> ProviderSendResult:
         raise NotImplementedError
 
+    def send_file(
+        self,
+        *,
+        destination: str,
+        file_bytes: bytes,
+        file_name: str,
+        caption: str = "",
+        mime_type: str = "application/octet-stream",
+    ) -> ProviderSendResult:
+        raise NotImplementedError
+

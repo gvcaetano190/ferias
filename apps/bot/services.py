@@ -188,6 +188,12 @@ def _format_schedule_datetime(value) -> str:
         return str(value)
 
 
+def _extract_docusign_term(text: str) -> str | None:
+    from apps.docusign.services import DocuSignTermRouter
+
+    return DocuSignTermRouter.extract_term(text)
+
+
 def _parse_forecast_period(text: str) -> tuple[str, date | None, int | None, int | None]:
     today = date.today()
     normalized = (text or "").lower().strip()
@@ -229,6 +235,9 @@ class BotService:
         self._execute(sender, command, normalized)
 
     def _parse_command(self, text: str) -> str:
+        if _extract_docusign_term(text):
+            return "docusign_busca"
+
         if text.startswith("buscar "):
             return "buscar_colaborador"
 
@@ -361,6 +370,9 @@ class BotService:
         elif command == "kanbanize_prazo":
             payload = original_text[6:].strip()
             self._reply_kanbanize_prazo(sender, payload)
+        elif command == "docusign_busca":
+            termo = _extract_docusign_term(original_text) or original_text.strip().upper()
+            self._reply_docusign(sender, termo)
         elif command == "previsao":
             self._reply_previsao(sender, original_text)
         elif command == "agenda":
@@ -397,6 +409,29 @@ class BotService:
         result = provider.send_text(destination=sender, text=text, mentioned=mentioned)
         if not result.success:
             logger.error("[Bot] Falha ao enviar texto: %s", result.message)
+
+    def _reply_file(
+        self,
+        sender: str,
+        *,
+        file_bytes: bytes,
+        file_name: str,
+        caption: str = "",
+        mime_type: str = "application/octet-stream",
+    ) -> None:
+        provider = self._get_provider()
+        if not provider:
+            return
+        result = provider.send_file(
+            destination=sender,
+            file_bytes=file_bytes,
+            file_name=file_name,
+            caption=caption,
+            mime_type=mime_type,
+        )
+        if not result.success:
+            logger.error("[Bot] Falha ao enviar arquivo: %s", result.message)
+            self._reply_text(sender, f"Consegui gerar o arquivo, mas falhei ao enviar no WhatsApp: {file_name}")
 
     def _reply_buscar_colaborador(self, sender: str, termo: str) -> None:
         from apps.bot.queries import BotQueryService
@@ -529,6 +564,38 @@ class BotService:
         termo, raw_date = payload.rsplit(" ", 1)
         result = KanbanizeAlertSnoozeService().execute(termo.strip(), raw_date.strip())
         self._reply_text(sender, result.message)
+
+    def _reply_docusign(self, sender: str, termo: str) -> None:
+        from apps.docusign.services import DocuSignService
+
+        termo = (termo or "").strip().upper()
+        if not termo:
+            self._reply_text(sender, "Informe um termo valido, por exemplo: PRINTI823")
+            return
+
+        result = DocuSignService().process_term(termo)
+        if result.status != "completed":
+            self._reply_text(sender, result.message)
+            return
+
+        if not result.downloaded_path or not result.downloaded_path.exists():
+            self._reply_text(sender, result.message)
+            return
+
+        try:
+            file_bytes = result.downloaded_path.read_bytes()
+        except Exception as exc:
+            logger.exception("[Bot] Falha ao ler PDF baixado do DocuSign: %s", exc)
+            self._reply_text(sender, f"Baixei o PDF de {termo}, mas nao consegui ler o arquivo para envio.")
+            return
+
+        self._reply_file(
+            sender,
+            file_bytes=file_bytes,
+            file_name=result.downloaded_file or result.downloaded_path.name,
+            caption=f"Documento concluido de {termo}",
+            mime_type="application/pdf",
+        )
 
     def _reply_previsao(self, sender: str, original_text: str) -> None:
         try:

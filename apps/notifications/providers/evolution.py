@@ -187,6 +187,73 @@ class EvolutionWhatsAppProvider(BaseNotificationProvider):
             response_payload=response_payload,
         )
 
+    def send_file(
+        self,
+        *,
+        destination: str,
+        file_bytes: bytes,
+        file_name: str,
+        caption: str = "",
+        mime_type: str = "application/octet-stream",
+    ) -> ProviderSendResult:
+        if requests is None:
+            return ProviderSendResult(success=False, message="Biblioteca requests nao disponivel.")
+        if not self.endpoint_url:
+            return ProviderSendResult(success=False, message="Endpoint da Evolution API nao configurado.")
+
+        destination_value = self.format_destination(destination)
+        if not destination_value:
+            return ProviderSendResult(success=False, message="Destino de notificacao nao configurado.")
+
+        base = self._base_url()
+        instance = self._instance_name()
+        media_url = f"{base}/message/sendMedia/{instance}"
+
+        b64 = base64.b64encode(file_bytes).decode("utf-8")
+        payload = {
+            "number": destination_value,
+            "mediatype": "document",
+            "mimetype": mime_type,
+            "caption": caption,
+            "media": b64,
+            "fileName": file_name,
+        }
+
+        try:
+            response = requests.post(
+                media_url,
+                json=payload,
+                headers=self._headers(),
+                timeout=max(self.timeout_seconds, 60),
+            )
+        except requests.exceptions.Timeout:
+            return ProviderSendResult(success=False, message="Timeout ao enviar arquivo para Evolution API.")
+        except requests.exceptions.ConnectionError:
+            return ProviderSendResult(success=False, message="Falha de conexao com Evolution API.")
+        except Exception as exc:
+            return ProviderSendResult(success=False, message=f"Erro inesperado ao enviar arquivo: {exc}")
+
+        response_payload = None
+        try:
+            response_payload = response.json()
+        except Exception:
+            response_payload = {"raw": response.text}
+
+        if response.status_code in {200, 201}:
+            return ProviderSendResult(
+                success=True,
+                message="Arquivo enviado com sucesso.",
+                status_code=response.status_code,
+                response_payload=response_payload,
+            )
+
+        return ProviderSendResult(
+            success=False,
+            message=f"Erro HTTP {response.status_code}: {response.text}",
+            status_code=response.status_code,
+            response_payload=response_payload,
+        )
+
     def send_buttons(self, *, destination: str, text: str, buttons: list[dict], footer: str = "") -> ProviderSendResult:
         """
         Envia uma mensagem com botões interativos via Evolution API (sendButtons).
