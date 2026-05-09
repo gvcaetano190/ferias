@@ -34,6 +34,8 @@ class ApplicationStatus:
 
 
 class ApplicationControlService:
+    WEB_SERVER_SCRIPT = Path("scripts/server/run_server.py")
+
     def __init__(self, project_root: Path | None = None) -> None:
         import sys
 
@@ -72,14 +74,14 @@ class ApplicationControlService:
         actions = []
         status = self.status_snapshot()
 
-        if not (self.project_root / "run_server.py").exists() or not (self.project_root / "manage.py").exists():
+        if not (self.project_root / self.WEB_SERVER_SCRIPT).exists() or not (self.project_root / "manage.py").exists():
             return False, f"ERRO: Arquivos do sistema não encontrados na pasta {self.project_root}."
 
         if not status.web_running:
             if self._is_port_in_use():
                 self.last_port_conflict = self._find_process_on_port(self.port)
                 return False, self._build_port_in_use_message()
-            self._spawn_hidden(["run_server.py"])
+            self._spawn_hidden([self.WEB_SERVER_SCRIPT.as_posix()])
             actions.append("aplicação web")
 
         if not status.qcluster_running:
@@ -120,7 +122,7 @@ class ApplicationControlService:
         for process in status.web_processes:
             self._kill_pid(process.pid)
         time.sleep(2)
-        self._spawn_hidden(["run_server.py"])
+        self._spawn_hidden([self.WEB_SERVER_SCRIPT.as_posix()])
         return True, "Reinício da aplicação web solicitado. A conexão pode cair por alguns segundos."
 
     def stop_port_conflict(self) -> tuple[bool, str]:
@@ -254,7 +256,7 @@ class ApplicationControlService:
             if not pid or not command_line:
                 continue
             normalized = command_line.lower()
-            if "run_server.py" in normalized:
+            if self.WEB_SERVER_SCRIPT.as_posix() in normalized.replace("\\", "/"):
                 web_processes.append(ManagedProcess(pid=pid, command_line=command_line))
             elif "manage.py qcluster" in normalized:
                 qcluster_processes.append(ManagedProcess(pid=pid, command_line=command_line))

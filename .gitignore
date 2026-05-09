@@ -8,15 +8,21 @@ __pycache__/
 db.sqlite3
 data/*.sqlite
 data/*.sqlite3
+data/lang_checkpoints.sqlite*
 data/backups/
 data/logs/
+data/downloads/
+data/lang_knowledge/
 data/*.csv
 data/*.lock
 downloads/
 staticfiles/
+.langgraph_api/
 
 # PyInstaller
 dist/
 build/
 *.spec
+!scripts/windows/ControleFeriasPanel.spec
 credenciais.json
+config/credentials/*.json

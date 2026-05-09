@@ -1,0 +1,4 @@
+langgraph-cli>=0.4,<1
+langgraph-api>=0.8,<0.9
+langgraph-runtime-inmem>=0.28,<0.29
+langgraph-checkpoint-sqlite>=3,<4

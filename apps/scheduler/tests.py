@@ -19,7 +19,9 @@ class ApplicationControlServiceTests(SimpleTestCase):
         (scripts / "python.exe").write_text("", encoding="utf-8")
         (scripts / "pythonw.exe").write_text("", encoding="utf-8")
         (root / "manage.py").write_text("", encoding="utf-8")
-        (root / "run_server.py").write_text("", encoding="utf-8")
+        server_script = root / "scripts" / "server" / "run_server.py"
+        server_script.parent.mkdir(parents=True)
+        server_script.write_text("", encoding="utf-8")
         self.service = ApplicationControlService(project_root=root)
 
     def tearDown(self) -> None:
@@ -32,12 +34,12 @@ class ApplicationControlServiceTests(SimpleTestCase):
                 {
                     "ProcessId": 10,
                     "ParentProcessId": 0,
-                    "CommandLine": r"C:\ferias\.venv\Scripts\pythonw.exe run_server.py",
+                    "CommandLine": r"C:\ferias\.venv\Scripts\pythonw.exe scripts/server/run_server.py",
                 },
                 {
                     "ProcessId": 12,
                     "ParentProcessId": 10,
-                    "CommandLine": r'"C:\Users\gabriel.caetano\AppData\Local\Programs\Python\Python312\pythonw.exe" run_server.py',
+                    "CommandLine": r'"C:\Users\gabriel.caetano\AppData\Local\Programs\Python\Python312\pythonw.exe" scripts/server/run_server.py',
                 },
                 {
                     "ProcessId": 11,
@@ -78,7 +80,7 @@ class ApplicationControlServiceTests(SimpleTestCase):
 
         self.assertTrue(ok)
         self.assertIn("aplicação web", message)
-        spawn_mock.assert_called_once_with(["run_server.py"])
+        spawn_mock.assert_called_once_with(["scripts/server/run_server.py"])
 
     @mock.patch.object(ApplicationControlService, "_spawn_hidden")
     @mock.patch.object(ApplicationControlService, "_find_process_on_port")
@@ -96,7 +98,7 @@ class ApplicationControlServiceTests(SimpleTestCase):
         status_mock.return_value = mock.Mock(web_running=False, qcluster_running=False)
         find_process_mock.return_value = ManagedProcess(
             pid=4321,
-            command_line="pythonw.exe run_server.py",
+            command_line="pythonw.exe scripts/server/run_server.py",
         )
 
         ok, message = self.service.start_system()

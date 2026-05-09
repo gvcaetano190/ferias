@@ -119,6 +119,63 @@ class EvolutionWhatsAppProvider(BaseNotificationProvider):
             response_payload=response_payload,
         )
 
+    def send_presence(
+        self,
+        *,
+        destination: str,
+        presence: str = "composing",
+        delay_ms: int = 1500,
+    ) -> ProviderSendResult:
+        if requests is None:
+            return ProviderSendResult(success=False, message="Biblioteca requests nao disponivel.")
+        if not self.endpoint_url:
+            return ProviderSendResult(success=False, message="Endpoint da Evolution API nao configurado.")
+
+        destination_value = self.format_destination(destination)
+        if not destination_value:
+            return ProviderSendResult(success=False, message="Destino de notificacao nao configurado.")
+
+        base = self._base_url()
+        instance = self._instance_name()
+        presence_url = f"{base}/chat/sendPresence/{instance}"
+        payload = {
+            "number": destination_value,
+            "delay": max(int(delay_ms or 0), 0),
+            "presence": presence,
+            "options": {
+                "delay": max(int(delay_ms or 0), 0),
+                "presence": presence,
+                "number": destination_value,
+            },
+        }
+        try:
+            response = requests.post(
+                presence_url,
+                json=payload,
+                headers=self._headers(),
+                timeout=self.timeout_seconds,
+            )
+        except requests.exceptions.Timeout:
+            return ProviderSendResult(success=False, message="Timeout ao enviar presence para Evolution API.")
+        except requests.exceptions.ConnectionError:
+            return ProviderSendResult(success=False, message="Falha de conexao com Evolution API.")
+        except Exception as exc:
+            return ProviderSendResult(success=False, message=f"Erro inesperado ao enviar presence: {exc}")
+
+        if response.status_code in {200, 201}:
+            return ProviderSendResult(
+                success=True,
+                message="Presence enviada com sucesso.",
+                status_code=response.status_code,
+                response_payload={},
+            )
+        return ProviderSendResult(
+            success=False,
+            message=f"Erro HTTP {response.status_code}: {response.text}",
+            status_code=response.status_code,
+            response_payload={},
+        )
+
     def send_image(self, *, destination: str, image_bytes: bytes, caption: str = "") -> ProviderSendResult:
         """
         Envia uma imagem JPEG/PNG via Evolution API (sendMedia).

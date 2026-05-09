@@ -1,0 +1,9 @@
+{
+  "dependencies": [
+    "-r requirements.txt"
+  ],
+  "graphs": {
+    "ferias_lang": "./apps/lang/langgraph_app.py:lang_graph"
+  },
+  "env": ".env"
+}

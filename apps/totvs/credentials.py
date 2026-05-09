@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
+
+from django.conf import settings
 
 try:
     import keyring
@@ -34,6 +37,9 @@ class TotvsCredentialStore:
         keyring.set_password(self.service_name, credential_key, payload)
 
     def load(self, *, credential_key: str) -> TotvsCredential | None:
+        fallback = self._load_from_env()
+        if fallback is not None:
+            return fallback
         self._ensure_backend()
         payload = keyring.get_password(self.service_name, credential_key)
         if not payload:
@@ -47,9 +53,25 @@ class TotvsCredentialStore:
     def exists(self, *, credential_key: str) -> bool:
         return self.load(credential_key=credential_key) is not None
 
+    def _load_from_env(self) -> TotvsCredential | None:
+        username = (
+            os.environ.get("TOTVS_USERNAME")
+            or getattr(settings, "TOTVS_USERNAME", "")
+            or ""
+        ).strip()
+        password = (
+            os.environ.get("TOTVS_PASSWORD")
+            or getattr(settings, "TOTVS_PASSWORD", "")
+            or ""
+        ).strip()
+        if not username or not password:
+            return None
+        return TotvsCredential(username=username, password=password)
+
     def _ensure_backend(self) -> None:
         if keyring is None:
             raise RuntimeError(
-                "Biblioteca 'keyring' nao instalada. Instale a dependencia para usar o cofre seguro."
+                "Biblioteca 'keyring' nao instalada. "
+                "Instale a dependencia para usar o cofre seguro ou configure TOTVS_USERNAME e TOTVS_PASSWORD no ambiente."
             )
 

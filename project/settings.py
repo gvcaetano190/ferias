@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.dashboard.apps.DashboardConfig",
     "apps.reports.apps.ReportsConfig",
     "apps.bot.apps.BotConfig",
+    "apps.lang.apps.LangConfig",
     "apps.totvs.apps.TotvsConfig",
     "apps.kanbanize.apps.KanbanizeConfig",
     "django_q",
@@ -120,6 +121,11 @@ DATA_DIR = BASE_DIR / "data"
 DOWNLOAD_DIR = DATA_DIR / "downloads"
 PENDING_SYNC_CSV = DATA_DIR / "pendencias_sync_ferias.csv"
 LOG_DIR = DATA_DIR / "logs"
+LANG_KNOWLEDGE_DIR = DATA_DIR / "lang_knowledge"
+GOOGLE_SERVICE_ACCOUNT_FILE = BASE_DIR / env(
+    "GOOGLE_SERVICE_ACCOUNT_FILE",
+    "config/credentials/credenciais.json",
+)
 DEFAULT_ACCESS_SYSTEMS = ["AD PRIN", "VPN", "Gmail", "Admin", "Metrics", "TOTVS"]
 GOOGLE_SHEETS_URL = env(
     "GOOGLE_SHEETS_URL",
@@ -156,6 +162,23 @@ DASHBOARD_SCREENSHOT_BASE_URL = env(
 # JID do grupo autorizado. Só mensagens desse grupo serão processadas.
 # Deixe vazio para aceitar de qualquer origem (não recomendado).
 BOT_ALLOWED_GROUP = env("BOT_ALLOWED_GROUP", "120363423378738083@g.us")
+LANG_WHATSAPP_ENABLED = env("LANG_WHATSAPP_ENABLED", "false").lower() == "true"
+LANG_WHATSAPP_USE_MODEL_ROUTER = env("LANG_WHATSAPP_USE_MODEL_ROUTER", "true").lower() == "true"
+LANG_WHATSAPP_USE_MEMORY_AGENT = env("LANG_WHATSAPP_USE_MEMORY_AGENT", "false").lower() == "true"
+LANG_WHATSAPP_SEND_PRESENCE = env("LANG_WHATSAPP_SEND_PRESENCE", "true").lower() == "true"
+LANG_WHATSAPP_PRESENCE_DELAY_MS = int(env("LANG_WHATSAPP_PRESENCE_DELAY_MS", "1500"))
+
+# ── Lang / LM Studio ──────────────────────────────────────────────────────────
+LMSTUDIO_BASE_URL = env("LMSTUDIO_BASE_URL", "http://127.0.0.1:1234/v1")
+LMSTUDIO_MODEL = env("LMSTUDIO_MODEL", "qwen/qwen3.5-9b")
+LMSTUDIO_EMBEDDING_MODEL = env("LMSTUDIO_EMBEDDING_MODEL", LMSTUDIO_MODEL)
+LMSTUDIO_API_KEY = env("LMSTUDIO_API_KEY", "lm-studio")
+LMSTUDIO_TIMEOUT_SECONDS = int(env("LMSTUDIO_TIMEOUT_SECONDS", "120"))
+LANG_DEFAULT_PROFILE = env("LANG_DEFAULT_PROFILE", "normal")
+TOTVS_USERNAME = env("TOTVS_USERNAME", "")
+TOTVS_PASSWORD = env("TOTVS_PASSWORD", "")
+NINJAONE_CLIENT_ID = env("NINJAONE_CLIENT_ID", "")
+NINJAONE_CLIENT_SECRET = env("NINJAONE_CLIENT_SECRET", "")
 
 LOGGING = {
     "version": 1,

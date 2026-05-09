@@ -28,9 +28,18 @@ class GoogleSheetsWritebackService:
 
     def __init__(self):
         self.operational_settings = OperationalSettings.get_solo()
-        self.credentials_path = settings.BASE_DIR / "credenciais.json"
+        self.credentials_path = self._resolve_credentials_path()
         self.client = None
         self._authenticate()
+
+    def _resolve_credentials_path(self):
+        configured_path = getattr(settings, "GOOGLE_SERVICE_ACCOUNT_FILE", None)
+        if configured_path and configured_path.exists():
+            return configured_path
+        legacy_path = settings.BASE_DIR / "credenciais.json"
+        if legacy_path.exists():
+            return legacy_path
+        return configured_path or legacy_path
 
     def _authenticate(self):
         if gspread is None or Credentials is None:
@@ -40,7 +49,10 @@ class GoogleSheetsWritebackService:
             return
 
         if not self.credentials_path.exists():
-            logger.warning("credenciais.json nao encontrado na raiz do projeto. Writeback ignorado.")
+            logger.warning(
+                "Credencial Google Sheets nao encontrada em %s. Writeback ignorado.",
+                self.credentials_path,
+            )
             return
 
         scopes = [

@@ -4,7 +4,7 @@ from unittest import mock
 
 from django.test import SimpleTestCase
 
-from desktop_control_panel import ControlPanelApp
+from scripts.windows.control_panel import ControlPanelApp
 
 
 class ControlPanelQuitTests(SimpleTestCase):
