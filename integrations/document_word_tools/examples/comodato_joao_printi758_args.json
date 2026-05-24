@@ -1,0 +1,23 @@
+{
+  "tipo": "comodato_equipamentos",
+  "dados": {
+    "comodante_nome": "FM IMPRESSOS PERSONALIZADOS LTDA.",
+    "comodante_endereco": "Rua Joao Ferreira de Camargo, 714, Tambore, Barueri/SP, CEP: 06460-060",
+    "comodante_cnpj": "13.555.994/0001-54",
+    "nome_colaborador_arquivo": "Joao Victor Fonseca Rocha Santos",
+    "comodatario_rg": "",
+    "comodatario_cpf": "",
+    "comodatario_endereco": "",
+    "cidade": "Sao Paulo",
+    "dia": "15",
+    "mes": "maio",
+    "ano": "2026"
+  },
+  "ativos": [
+    {
+      "modelo": "Notebook Vostro 14-3468",
+      "hostname": "PRINTI758",
+      "st": "ST123456"
+    }
+  ]
+}

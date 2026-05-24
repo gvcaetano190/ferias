@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "document-word-tools"
+version = "0.1.0"
+description = "Tools modulares para leitura, edicao e geracao de documentos Word em agentes de IA."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "python-docx>=1.1.2",
+    "pypdf>=5.0.0",
+    "pymupdf>=1.27.0",
+]
+
+[project.optional-dependencies]
+template = ["docxtpl>=0.19.0"]
+markdown = ["markitdown>=0.1.0"]
+advanced = ["docling>=2.0.0", "mammoth>=1.8.0"]
+all = [
+    "docxtpl>=0.19.0",
+    "markitdown>=0.1.0",
+    "docling>=2.0.0",
+    "mammoth>=1.8.0",
+]
+dev = ["pytest>=8.0.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

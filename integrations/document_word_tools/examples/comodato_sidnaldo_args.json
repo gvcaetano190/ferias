@@ -1,0 +1,14 @@
+{
+  "tipo": "comodato_equipamentos",
+  "dados": {
+    "nome_colaborador_arquivo": "Sidnaldo Bandeira Corte"
+  },
+  "ativos": [
+    {
+      "modelo": "MONITOR ACER V226HQL",
+      "hostname": "005158",
+      "st": "MMLXLAA0146390A0294259",
+      "acessorios": "Cabo de Energia AC + Cabo HDMI"
+    }
+  ]
+}

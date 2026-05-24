@@ -1,0 +1,20 @@
+python-docx>=1.1.2
+docxtpl>=0.19.0
+markitdown>=0.1.0
+pypdf>=5.0.0
+pymupdf>=1.27.0
+
+# O projeto edita o PDF original com PyMuPDF para preservar o documento juridico.
+# Se algum fluxo antigo ainda converter DOCX em PDF, instale LibreOffice/soffice no sistema.
+# macOS com Homebrew:
+#   brew install --cask libreoffice
+# macOS sem Homebrew:
+#   baixe o .dmg em https://www.libreoffice.org/download/download-libreoffice/
+# Windows com winget:
+#   winget install TheDocumentFoundation.LibreOffice
+# Windows sem winget:
+#   baixe o instalador em https://www.libreoffice.org/download/download-libreoffice/
+
+# Opcionais para documentos complexos:
+# docling>=2.0.0
+# mammoth>=1.8.0
