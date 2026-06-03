@@ -6,9 +6,14 @@ from types import SimpleNamespace
 
 from django.utils import timezone
 
+from apps.block.contracts import ActiveDirectoryGateway, TotvsOperationalGateway
 from apps.block.models import BlockVerificationItem, BlockVerificationRun
 from apps.block.preview_service import BlockPreviewService
 from apps.block.repositories import BlockRepository
+from apps.shared.contracts import (
+    NotificationGateway,
+    SpreadsheetStatusWriteback,
+)
 from apps.notifications.services import NotificationService
 from apps.totvs.services import TotvsIntegrationService
 from integrations.ad.executor import (
@@ -23,6 +28,26 @@ from apps.shared.services.sheets_writeback import GoogleSheetsWritebackService
 
 
 logger = logging.getLogger(__name__)
+
+
+class ActiveDirectoryExecutorGateway:
+    def consultar_usuario(self, usuario_ad: str) -> dict:
+        return consultar_usuario_ad(usuario_ad)
+
+    def consultar_usuarios(self, usuarios_ad: list[str]) -> list[dict]:
+        return consultar_usuarios_ad(usuarios_ad)
+
+    def bloquear_usuario(self, usuario_ad: str) -> dict:
+        return bloquear_usuario_ad(usuario_ad)
+
+    def desbloquear_usuario(self, usuario_ad: str) -> dict:
+        return desbloquear_usuario_ad(usuario_ad)
+
+    def bloquear_usuarios(self, usuarios_ad: list[str]) -> list[dict]:
+        return bloquear_usuarios_ad(usuarios_ad)
+
+    def desbloquear_usuarios(self, usuarios_ad: list[str]) -> list[dict]:
+        return desbloquear_usuarios_ad(usuarios_ad)
 
 
 @dataclass
@@ -55,12 +80,22 @@ class BlockServiceResult:
 
 
 class BlockBusinessService:
-    def __init__(self):
-        self.repository = BlockRepository()
-        self.preview_service = BlockPreviewService()
-        self.notification_service = NotificationService()
-        self.totvs_service = TotvsIntegrationService()
-        self.writeback_service = GoogleSheetsWritebackService()
+    def __init__(
+        self,
+        *,
+        repository: BlockRepository | None = None,
+        preview_service: BlockPreviewService | None = None,
+        notification_service: NotificationGateway | NotificationService | None = None,
+        totvs_service: TotvsOperationalGateway | TotvsIntegrationService | None = None,
+        writeback_service: SpreadsheetStatusWriteback | GoogleSheetsWritebackService | None = None,
+        ad_gateway: ActiveDirectoryGateway | None = None,
+    ):
+        self.repository = repository or BlockRepository()
+        self.preview_service = preview_service or BlockPreviewService()
+        self.notification_service = notification_service or NotificationService()
+        self.totvs_service = totvs_service or TotvsIntegrationService()
+        self.writeback_service = writeback_service or GoogleSheetsWritebackService()
+        self.ad_gateway = ad_gateway or ActiveDirectoryExecutorGateway()
 
     def processar_verificacao_block(self, *, require_operational_queue: bool = False, notify: bool = True) -> dict:
         config = self.repository.obter_configuracao_ativa_block()
@@ -292,7 +327,7 @@ class BlockBusinessService:
         if preflight_outcome:
             return preflight_outcome
 
-        ad_result = bloquear_usuario_ad(collaborator.login_ad or "")
+        ad_result = self.ad_gateway.bloquear_usuario(collaborator.login_ad or "")
         ad_status = ad_result.get("ad_status", "ERRO")
         vpn_status = ad_result.get("vpn_status", "NP")
         resultado = "SUCESSO" if ad_result.get("success") else "ERRO"
@@ -388,7 +423,7 @@ class BlockBusinessService:
         if preflight_outcome:
             return preflight_outcome
 
-        ad_result = desbloquear_usuario_ad(collaborator.login_ad or "")
+        ad_result = self.ad_gateway.desbloquear_usuario(collaborator.login_ad or "")
         ad_status = ad_result.get("ad_status", "ERRO")
         vpn_status = ad_result.get("vpn_status", "NP")
         resultado = "SUCESSO" if ad_result.get("success") else "ERRO"
@@ -419,7 +454,7 @@ class BlockBusinessService:
         if not usuario_teste:
             raise ValueError("Nenhum usuário de teste configurado no admin.")
 
-        ad_result = bloquear_usuario_ad(usuario_teste)
+        ad_result = self.ad_gateway.bloquear_usuario(usuario_teste)
         resultado = "SUCESSO" if ad_result.get("success") else "ERRO"
         self.repository.salvar_resultado_execucao(
             colaborador_id=0,
@@ -440,7 +475,7 @@ class BlockBusinessService:
         if not usuario_teste:
             raise ValueError("Nenhum usuário de teste configurado no admin.")
 
-        ad_result = desbloquear_usuario_ad(usuario_teste)
+        ad_result = self.ad_gateway.desbloquear_usuario(usuario_teste)
         resultado = "SUCESSO" if ad_result.get("success") else "ERRO"
         self.repository.salvar_resultado_execucao(
             colaborador_id=0,
@@ -627,7 +662,11 @@ class BlockBusinessService:
         ]
         resultados_ad_lookup = {}
         if usuarios_ad:
-            executor_ad = bloquear_usuarios_ad if acao == "BLOQUEIO" else desbloquear_usuarios_ad
+            executor_ad = (
+                self.ad_gateway.bloquear_usuarios
+                if acao == "BLOQUEIO"
+                else self.ad_gateway.desbloquear_usuarios
+            )
             resultados_ad = executor_ad(usuarios_ad)
             resultados_ad_lookup = {r.get("usuario_ad", "").strip().lower(): r for r in resultados_ad}
 
@@ -783,7 +822,7 @@ class BlockBusinessService:
                 "vpn_status": "NP",
                 "message": "Usuario AD vazio.",
             }
-        return consultar_usuario_ad(usuario_ad.strip())
+        return self.ad_gateway.consultar_usuario(usuario_ad.strip())
 
     def _build_verification_candidates(self) -> list[dict]:
         preview = self.preview_service.previsualizar_verificacao_block()
@@ -1147,7 +1186,7 @@ class BlockBusinessService:
         if not usuarios:
             return {}
 
-        resultados = consultar_usuarios_ad(usuarios)
+        resultados = self.ad_gateway.consultar_usuarios(usuarios)
         lookup = {}
         for resultado in resultados:
             chave = (resultado.get("usuario_ad") or "").strip().lower()
@@ -1203,14 +1242,22 @@ class BlockBusinessService:
         return "Retornando de férias hoje." if ferias.data_retorno == today else "Já retornou e ainda está bloqueado."
 
     def _vpn_status_from_ad_result(self, ad_result: dict) -> str:
+        is_in_printi_acesso = bool(ad_result.get("is_in_printi_acesso", False))
+        if not is_in_printi_acesso:
+            return "NP"
+
+        ad_status = self._normalizar_status_ad(ad_result.get("ad_status") or "")
+        if ad_status == "BLOQUEADO":
+            return "BLOQUEADA"
+        if ad_status == "LIBERADO":
+            return "LIBERADA"
+
         reported_status = (ad_result.get("vpn_status") or "").strip().upper()
         if reported_status in {"LIBERADA", "LIBERADO"}:
             return "LIBERADA"
         if reported_status in {"BLOQUEADA", "BLOQUEADO"}:
             return "BLOQUEADA"
-        if reported_status in {"NP", "NB"}:
-            return "NP"
-        return "LIBERADA" if ad_result.get("is_in_printi_acesso", False) else "NP"
+        return "NP"
 
     def _normalizar_status_vpn(self, vpn_status: str) -> str:
         value = (vpn_status or "").strip().upper()

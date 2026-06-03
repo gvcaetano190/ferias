@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}Detalhes da Mensagem - Studio{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+  <div class="flex items-center gap-4">
+    <a href="{% url 'lang:studio' %}" class="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 transition">← Voltar ao painel</a>
+    <h2 class="text-2xl font-black tracking-tight text-slate-900">Detalhes da Execução</h2>
+  </div>
+
+  {% if messages %}
+    <div class="space-y-2">
+      {% for msg in messages %}
+        <div class="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
+    <article class="rounded-[30px] border border-slate-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Mensagem Inicial</p>
+        <div class="flex gap-2">
+          <span class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-600">{{ message.channel }}</span>
+          {% if message.status == "PENDING" %}
+            <span class="rounded-full bg-blue-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-700">na fila</span>
+          {% elif message.status == "PROCESSING" %}
+            <span class="rounded-full bg-purple-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-700">processando</span>
+          {% elif message.status == "WAITING_CONFIRMATION" %}
+            <span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">aguardando confirmação</span>
+          {% elif message.status == "DONE" %}
+            <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-700">concluída</span>
+          {% else %}
+            <span class="rounded-full bg-rose-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-700">{{ message.status }}</span>
+          {% endif %}
+        </div>
+      </div>
+      
+      <div class="mt-4">
+        <h3 class="text-xl font-bold text-slate-900">"{{ message.input_text }}"</h3>
+        <p class="mt-2 text-sm text-slate-500">Enviada por <span class="font-semibold">{{ message.user_key }}</span> em {{ message.created_at|date:"d/m/Y H:i:s" }}</p>
+      </div>
+
+      <div class="mt-6 rounded-[20px] bg-slate-50 p-4">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 mb-2">Resposta Gerada</p>
+        <p class="text-sm leading-6 text-slate-800 whitespace-pre-wrap">{{ message.response_text|default:"Nenhuma resposta enviada ainda." }}</p>
+        {% if message.error_message %}
+          <div class="mt-4 rounded-[12px] bg-rose-50 border border-rose-100 p-3">
+            <p class="text-xs font-semibold text-rose-800">Falha reportada:</p>
+            <p class="text-sm text-rose-600 mt-1">{{ message.error_message }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="rounded-[30px] border border-slate-200 bg-white p-6 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Controles Operacionais</p>
+      <div class="mt-5 space-y-3">
+        {% if can_retry %}
+          <form action="{% url 'lang:studio_message_retry' message.id %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="w-full rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition text-center">
+              Reenfileirar (Retry)
+            </button>
+          </form>
+        {% else %}
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-500">
+            Retry fica disponível para mensagens com falha ou ignoradas.
+          </div>
+        {% endif %}
+        {% if can_cancel %}
+          <form action="{% url 'lang:studio_message_cancel' message.id %}" method="post" onsubmit="return confirm('Tem certeza que deseja cancelar o processamento desta mensagem?');">
+            {% csrf_token %}
+            <button type="submit" class="w-full rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-700 hover:bg-rose-100 transition text-center">
+              Cancelar / Ignorar
+            </button>
+          </form>
+        {% else %}
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-500">
+            Cancelamento fica disponível enquanto a mensagem está pendente, processando ou aguardando confirmação.
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="mt-8 border-t border-slate-100 pt-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Metadados Internos</p>
+        <ul class="mt-3 space-y-2 text-sm text-slate-600">
+          <li><strong>ID:</strong> {{ message.id }}</li>
+          <li><strong>Sessão:</strong> {{ message.session_key|default:"-" }}</li>
+          <li><strong>Tentativas:</strong> {{ message.attempt_count }}</li>
+          <li><strong>Processado em:</strong> {{ message.processed_at|date:"d/m/Y H:i:s"|default:"-" }}</li>
+          {% if error_kind.label %}
+            <li><strong>Tipo de erro:</strong> {{ error_kind.label }}</li>
+          {% endif %}
+        </ul>
+      </div>
+    </article>
+  </div>
+
+  <div class="mt-8">
+    <h3 class="text-xl font-bold tracking-tight text-slate-900">Timeline de Execuções</h3>
+    <div class="mt-4 space-y-6">
+      {% for item in timeline_runs %}
+        <article class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold uppercase text-slate-600">Run {{ item.index }}</span>
+              <span class="text-sm font-semibold text-slate-800">
+                {% if item.run.tool_name %}Tool: {{ item.run.tool_name }}{% else %}Rota: {{ item.run.route_name|default:"-" }}{% endif %}
+              </span>
+              {% if item.slowest_step %}
+                <span class="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700">
+                  Gargalo: {{ item.slowest_step.step_name }} · {{ item.slowest_step.duration_ms }}ms
+                </span>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">{{ item.duration_label }}</span>
+              {% if item.run.status == "COMPLETED" %}
+                <span class="text-xs font-bold text-emerald-600">OK</span>
+              {% else %}
+                <span class="text-xs font-bold text-rose-600">{{ item.run.status }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if item.phase_summary %}
+            <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {% for phase in item.phase_summary %}
+                <div class="rounded-[16px] bg-slate-50 px-3 py-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ phase.label }}</p>
+                    <span class="text-xs font-semibold
+                      {% if phase.tone == 'rose' %}text-rose-700
+                      {% elif phase.tone == 'amber' %}text-amber-700
+                      {% elif phase.tone == 'emerald' %}text-emerald-700
+                      {% else %}text-slate-500{% endif %}">
+                      {{ phase.duration_label }}
+                    </span>
+                  </div>
+                  <div class="mt-2 h-1.5 rounded-full bg-white">
+                    <div class="h-1.5 rounded-full
+                      {% if phase.tone == 'rose' %}bg-rose-400
+                      {% elif phase.tone == 'amber' %}bg-amber-400
+                      {% elif phase.tone == 'emerald' %}bg-emerald-400
+                      {% else %}bg-slate-300{% endif %}"
+                      style="width: {{ phase.width }}%"></div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="mt-5 space-y-5">
+            {% for phase in item.phases %}
+              <div class="rounded-[18px] border border-slate-100 bg-slate-50/70 p-4">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                  <h4 class="text-sm font-black uppercase tracking-[0.18em] text-slate-700">{{ phase.label }}</h4>
+                  <span class="rounded-full px-3 py-1 text-xs font-semibold
+                    {% if phase.tone == 'rose' %}bg-rose-100 text-rose-700
+                    {% elif phase.tone == 'amber' %}bg-amber-100 text-amber-700
+                    {% elif phase.tone == 'emerald' %}bg-emerald-100 text-emerald-700
+                    {% else %}bg-slate-100 text-slate-500{% endif %}">
+                    {{ phase.duration_label }}
+                  </span>
+                </div>
+
+                <div class="space-y-4">
+                  {% for entry in phase.steps %}
+                    <div class="rounded-[14px] bg-white p-3 shadow-sm">
+                      <div class="flex items-center justify-between">
+                        <p class="text-sm font-semibold text-slate-700">{{ entry.step.step_name }}</p>
+                        <span class="ml-3 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold
+                          {% if entry.tone == 'rose' %}bg-rose-100 text-rose-700
+                          {% elif entry.tone == 'amber' %}bg-amber-100 text-amber-700
+                          {% elif entry.tone == 'emerald' %}bg-emerald-100 text-emerald-700
+                          {% else %}bg-slate-100 text-slate-500{% endif %}">
+                          {{ entry.duration_label }}
+                        </span>
+                      </div>
+                      <div class="mt-2 h-1.5 w-full rounded-full bg-slate-100">
+                        <div class="h-1.5 rounded-full
+                          {% if entry.tone == 'rose' %}bg-rose-400
+                          {% elif entry.tone == 'amber' %}bg-amber-400
+                          {% elif entry.tone == 'emerald' %}bg-emerald-400
+                          {% else %}bg-slate-300{% endif %}"
+                          style="width: {{ entry.width }}%"></div>
+                      </div>
+                      {% if entry.step.payload_json %}
+                        <details class="mt-3">
+                          <summary class="cursor-pointer text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Payload técnico</summary>
+                          <div class="mt-2 rounded-[12px] bg-slate-50 p-2 overflow-x-auto">
+                            <pre class="text-[11px] text-slate-600">{{ entry.step.payload_json|pprint }}</pre>
+                          </div>
+                        </details>
+                      {% endif %}
+                    </div>
+                  {% empty %}
+                    <p class="text-xs text-slate-400">Nenhum passo registrado nesta fase.</p>
+                  {% endfor %}
+                </div>
+              </div>
+            {% empty %}
+              <div class="rounded-[18px] border border-dashed border-slate-300 bg-slate-50 px-4 py-6">
+                <p class="text-xs text-slate-400">Nenhum passo detalhado registrado para este run.</p>
+              </div>
+            {% endfor %}
+          </div>
+
+          {% if item.run.error_message %}
+            <div class="mt-5 rounded-[16px] border border-rose-100 bg-rose-50 p-4">
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-rose-700">Erro do run</p>
+              <p class="mt-2 text-sm leading-6 text-rose-700">{{ item.run.error_message }}</p>
+            </div>
+          {% endif %}
+        </article>
+      {% empty %}
+        <div class="rounded-[24px] border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+          <p class="text-sm text-slate-500">Nenhuma execução (run) registrada para esta mensagem.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="mt-8">
+    <h3 class="text-xl font-bold tracking-tight text-slate-900">Auditoria de Tools</h3>
+    <div class="mt-4 space-y-4">
+      {% for audit in audits %}
+        <article class="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-white">{{ audit.tool_name }}</span>
+              {% if audit.requires_confirmation %}
+                <span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">confirmação</span>
+              {% endif %}
+              {% if audit.confirmed %}
+                <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-700">confirmado</span>
+              {% endif %}
+            </div>
+            <span class="text-xs text-slate-400">{{ audit.created_at|date:"d/m/Y H:i:s" }}</span>
+          </div>
+          <div class="mt-3 grid gap-4 lg:grid-cols-2">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 mb-2">Argumentos</p>
+              <div class="rounded-[12px] bg-slate-50 p-3 overflow-x-auto">
+                <pre class="text-[11px] text-slate-600">{{ audit.arguments_json|pprint }}</pre>
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 mb-2">Resultado</p>
+              <div class="rounded-[12px] bg-slate-50 p-3 overflow-x-auto">
+                <pre class="text-[11px] text-slate-600">{{ audit.result_json|pprint }}</pre>
+              </div>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="rounded-[24px] border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+          <p class="text-sm text-slate-500">Nenhuma auditoria de tool registrada para esta mensagem.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

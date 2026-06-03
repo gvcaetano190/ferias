@@ -555,9 +555,9 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
                 event_key="notifications.task.status",
                 status=NotificationDelivery.STATUS_SENT,
             ).count(),
-            1,
+            0,
         )
-        self.assertEqual(post_mock.call_count, 2)
+        self.assertEqual(post_mock.call_count, 1)
 
     def test_verificacao_operacional_nao_reenvia_notificacao_para_mesma_divergencia(self):
         self.preparar_cenario(
@@ -587,9 +587,9 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
                 event_key="notifications.task.status",
                 status=NotificationDelivery.STATUS_SENT,
             ).count(),
-            2,
+            0,
         )
-        self.assertEqual(post_mock.call_count, 3)
+        self.assertEqual(post_mock.call_count, 1)
 
     def test_verificacao_operacional_consolida_notificacao_quando_ad_e_totvs_divergem(self):
         colaborador, _ = self.preparar_cenario(
@@ -951,7 +951,7 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
                 preview_final = self.service.previsualizar_verificacao_block()
                 self.assertEqual(preview_final["summary"]["total"], 0)
 
-    def test_sync_np_na_planilha_preserva_status_operacional_ja_confirmado(self):
+    def test_sync_np_na_planilha_sobrescreve_status_operacional_ja_confirmado(self):
         colaborador = self.criar_colaborador_teste()
         datas = self.scenario_dates("saida-hoje")
         records_iniciais = [
@@ -991,22 +991,25 @@ class BlockBusinessRulesTests(BlockIntegrationDataMixin, TransactionTestCase):
                 service = SpreadsheetSyncService()
 
                 self._executar_sync_fake(service, records_iniciais)
-                with patch(
-                    "apps.block.business_service.consultar_usuarios_ad",
-                    return_value=[self._consulta_bloqueado(vpn_status="BLOQUEADA")],
-                ):
-                    resumo_verificacao = self.service.processar_verificacao_operacional_block()
+                with patch("apps.notifications.providers.evolution.requests.post") as post_mock:
+                    mock_response = post_mock.return_value
+                    mock_response.status_code = 201
+                    mock_response.json.return_value = {"key": "value"}
+                    with patch(
+                        "apps.block.business_service.consultar_usuarios_ad",
+                        return_value=[self._consulta_bloqueado(vpn_status="BLOQUEADA")],
+                    ):
+                        self.service.processar_verificacao_operacional_block()
 
-                self.assertEqual(resumo_verificacao["total_sincronizados"], 1)
                 self._assert_status(colaborador.id, self.ad_system_name, "BLOQUEADO")
-                self._assert_status(colaborador.id, self.vpn_system_name, "LIBERADA")
+                self._assert_status(colaborador.id, self.vpn_system_name, "BLOQUEADA")
 
                 self._executar_sync_fake(service, records_com_np)
-                self._assert_status(colaborador.id, self.ad_system_name, "BLOQUEADO")
-                self._assert_status(colaborador.id, self.vpn_system_name, "LIBERADA")
+                self._assert_status(colaborador.id, self.ad_system_name, "NP")
+                self._assert_status(colaborador.id, self.vpn_system_name, "NP")
 
                 preview_final = self.service.previsualizar_verificacao_block()
-                self.assertEqual(preview_final["summary"]["total"], 0)
+                self.assertEqual(preview_final["summary"]["total"], 1)
 
     def test_sync_np_na_planilha_mantem_np_sem_historico_operacional_confiavel(self):
         colaborador = self.criar_colaborador_teste()

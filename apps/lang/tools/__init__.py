@@ -13,7 +13,10 @@ from apps.lang.tools.docs import RetrieveMemoryTool, SearchDocsTool
 from apps.lang.tools.operations import (
     AdiarAlertaKanbanizeTool,
     AlterarStatusTotvsTool,
+    ConsultarAguardandoAtivoKanbanizeTool,
     ConsultarAlertasKanbanizeTool,
+    ConsultarEntregaEnvioKanbanizeTool,
+    ConsultarStatusEntregaEnvioDocuSignTool,
     ConsultarDocuSignTermoTool,
     ConsultarLogsBlockTool,
     ConsultarUltimaSincronizacaoTool,
@@ -26,6 +29,19 @@ from apps.lang.tools.operations import (
     RegistrarChegadaKanbanizeTool,
     SincronizarPlanilhaTool,
 )
+from apps.lang.tools.db_management import (
+    AlterarColaboradorTool,
+    CriarColaboradorTool,
+)
+from apps.lang.tools.documents import (
+    CriarDocumentoTool,
+    EscreverDocumentoTool,
+    GerarTermoComodatoTool,
+    LerDocumentoTool,
+    ListarTemplatesDocumentoTool,
+    NormalizarAtivoTool,
+    ValidarTermoComodatoTool,
+)
 from apps.lang.tools.people import (
     ConsultarAtivosNinjaTool,
     ConsultarColaboradorTool,
@@ -33,6 +49,7 @@ from apps.lang.tools.people import (
     ConsultarTotvsTool,
 )
 from apps.lang.tools.vacations import (
+    ConsultarFeriasColaboradorTool,
     ListarAusentesFeriasTool,
     ListarCapacidadesTool,
     ListarRetornosFeriasTool,
@@ -42,19 +59,30 @@ from apps.lang.tools.vacations import (
 
 __all__ = [
     "AdiarAlertaKanbanizeTool",
+    "AlterarColaboradorTool",
     "AlterarStatusTotvsTool",
     "BaseTool",
+    "ConsultarAguardandoAtivoKanbanizeTool",
     "ConsultarAlertasKanbanizeTool",
+    "ConsultarEntregaEnvioKanbanizeTool",
+    "ConsultarStatusEntregaEnvioDocuSignTool",
     "ConsultarAtivosNinjaTool",
     "ConsultarColaboradorTool",
     "ConsultarDocuSignTermoTool",
+    "ConsultarFeriasColaboradorTool",
     "ConsultarGestorTool",
     "ConsultarLogsBlockTool",
     "ConsultarTotvsTool",
     "ConsultarUltimaSincronizacaoTool",
+    "CriarColaboradorTool",
+    "CriarDocumentoTool",
+    "EscreverDocumentoTool",
     "ExecutarFilaFinalBlockTool",
     "ExecutarVerificacaoOperacionalTool",
+    "GerarTermoComodatoTool",
     "GerarDashboardFeriasTool",
+    "LerDocumentoTool",
+    "ListarTemplatesDocumentoTool",
     "ListarAgendaTasksTool",
     "ListarAusentesFeriasTool",
     "ListarCapacidadesTool",
@@ -62,6 +90,7 @@ __all__ = [
     "ListarRetornosFeriasTool",
     "ListarSaidasFeriasTool",
     "MESES",
+    "NormalizarAtivoTool",
     "PreverAcoesBlockTool",
     "RegistrarChegadaKanbanizeTool",
     "ResumirFeriasPeriodoTool",
@@ -69,6 +98,7 @@ __all__ = [
     "SearchDocsTool",
     "SincronizarPlanilhaTool",
     "ToolContext",
+    "ValidarTermoComodatoTool",
     "_find_collaborator_candidates",
     "_normalize_person_text",
     "_parse_month_year",

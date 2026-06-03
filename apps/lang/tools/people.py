@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from apps.bot.queries import BotQueryService
+from apps.lang.bot_queries import BotQueryService
 from apps.core.ninja_service import consultar_pessoa, traduzir_tipo
 from apps.people.models import Colaborador
 from apps.totvs.services import TotvsIntegrationService
@@ -135,6 +135,8 @@ class ConsultarTotvsTool(BaseTool):
         patterns = [
             r"^totvs\s+",
             r"^o\s+",
+            r"\s+tem\s+usuario\s+no\s+totvs\??$",
+            r"\s+tem\s+usuário\s+no\s+totvs\??$",
             r"\s+tem\s+totvs\??$",
             r"\s+possui\s+totvs\??$",
             r"\s+no\s+totvs\??$",
@@ -187,7 +189,13 @@ class ConsultarColaboradorTool(BaseTool):
 
     def _extract_term(self, raw: str) -> str:
         value = (raw or "").strip()
-        for pattern in (r"^buscar\s+", r"^colaborador\s+", r"^dados do\s+", r"^dados da\s+", r"\?$"):
+        patterns = [
+            r"^buscar\s+", r"^colaborador\s+", r"^dados do\s+", r"^dados da\s+",
+            r"^qual departamento o\s+", r"^qual departamento a\s+", r"^de qual departamento o\s+",
+            r"^de qual departamento a\s+", r"^qual o departamento do\s+", r"^qual o departamento da\s+",
+            r"^departamento do\s+", r"^departamento da\s+", r"\?$", r"\s+é$", r"\s+e$"
+        ]
+        for pattern in patterns:
             value = re.sub(pattern, " ", value, flags=re.IGNORECASE).strip()
         return " ".join(value.split())
 

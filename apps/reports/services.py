@@ -116,8 +116,10 @@ class ReportService:
 
     def get_period_summary(self, month=None, year=None):
         """
-        Retorna um resumo do mês filtrado com 3 números:
+        Retorna um resumo do mês filtrado com indicadores de andamento:
         - total_saiu: quantas pessoas INICIARAM férias naquele mês (data_saida no mês)
+        - ja_sairam: desses, quantos já iniciaram férias (data_saida <= hoje)
+        - faltam_sair: desses, quantos ainda não iniciaram (data_saida > hoje)
         - ja_voltou: desses, quantos já retornaram (data_retorno < hoje)
         - ainda_fora: desses, quantos ainda estão de férias (data_retorno >= hoje)
         """
@@ -131,11 +133,15 @@ class ReportService:
         base_qs = Ferias.objects.filter(base_query)
 
         total_saiu = base_qs.count()
+        ja_sairam = base_qs.filter(data_saida__lte=today).count()
+        faltam_sair = base_qs.filter(data_saida__gt=today).count()
         ja_voltou = base_qs.filter(data_retorno__lt=today).count()
         ainda_fora = base_qs.filter(data_retorno__gte=today).count()
 
         return {
             "total_saiu": total_saiu,
+            "ja_sairam": ja_sairam,
+            "faltam_sair": faltam_sair,
             "ja_voltou": ja_voltou,
             "ainda_fora": ainda_fora,
         }

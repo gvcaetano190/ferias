@@ -4,18 +4,8 @@ from datetime import datetime
 
 from django.conf import settings
 
-try:
-    import gspread
-except ModuleNotFoundError:
-    gspread = None
-
-try:
-    from google.oauth2.service_account import Credentials
-except ModuleNotFoundError:
-    Credentials = None
-
 from apps.core.models import OperationalSettings
-from apps.shared.services.google_sheets import extract_sheet_id
+from apps.shared.services.google_sheets import build_gspread_client, extract_sheet_id, resolve_credentials_path
 
 logger = logging.getLogger(__name__)
 
@@ -28,26 +18,11 @@ class GoogleSheetsWritebackService:
 
     def __init__(self):
         self.operational_settings = OperationalSettings.get_solo()
-        self.credentials_path = self._resolve_credentials_path()
+        self.credentials_path = resolve_credentials_path()
         self.client = None
         self._authenticate()
 
-    def _resolve_credentials_path(self):
-        configured_path = getattr(settings, "GOOGLE_SERVICE_ACCOUNT_FILE", None)
-        if configured_path and configured_path.exists():
-            return configured_path
-        legacy_path = settings.BASE_DIR / "credenciais.json"
-        if legacy_path.exists():
-            return legacy_path
-        return configured_path or legacy_path
-
     def _authenticate(self):
-        if gspread is None or Credentials is None:
-            logger.warning(
-                "Dependencias do Google Sheets ausentes (gspread/google-auth). Writeback ignorado."
-            )
-            return
-
         if not self.credentials_path.exists():
             logger.warning(
                 "Credencial Google Sheets nao encontrada em %s. Writeback ignorado.",
@@ -55,13 +30,12 @@ class GoogleSheetsWritebackService:
             )
             return
 
-        scopes = [
-            "https://www.googleapis.com/auth/spreadsheets",
-            "https://www.googleapis.com/auth/drive",
-        ]
         try:
-            creds = Credentials.from_service_account_file(str(self.credentials_path), scopes=scopes)
-            self.client = gspread.authorize(creds)
+            self.client = build_gspread_client()
+            if not self.client:
+                logger.warning(
+                    "Dependencias do Google Sheets ausentes (gspread/google-auth). Writeback ignorado."
+                )
         except Exception as exc:
             logger.exception("Falha ao autenticar no Google Sheets: %s", exc)
 

@@ -32,7 +32,7 @@ DEFAULT_Q_SCHEDULES = (
     },
     {
         "name": "Bom Dia Operacional do Bot",
-        "func": "apps.bot.tasks.send_daily_summary",
+        "func": "apps.lang.tasks.send_daily_summary",
         "schedule_type": "C",
         "cron": "0 8 * * 1-5",
         "kwargs": {"notify": True},

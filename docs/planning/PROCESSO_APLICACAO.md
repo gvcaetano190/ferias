@@ -7,7 +7,7 @@ Documento tecnico que descreve todo o fluxo da aplicacao, desde a sincronizacao 
 ## Visao Geral da Esteira
 
 ```
-Planilha (SharePoint/OneDrive)
+Google Sheets API (fallback XLSX)
         ↓  sincronizacao
      Banco (SQLite/PostgreSQL)
         ↓  pre-lista
@@ -23,7 +23,7 @@ Planilha (SharePoint/OneDrive)
 ## 1. Sincronizacao da Planilha
 
 ### O que faz
-Baixa a planilha de ferias do SharePoint/OneDrive e popula o banco local com os registros de colaboradores e suas ferias.
+Le a planilha de ferias, transforma os dados em uma fotografia operacional local e popula o banco com colaboradores, ferias e acessos.
 
 ### Onde vive
 - `apps/sync/` — tarefa de sincronizacao
@@ -31,13 +31,14 @@ Baixa a planilha de ferias do SharePoint/OneDrive e popula o banco local com os 
 
 ### Como funciona
 1. A task `run_spreadsheet_sync` e acionada pelo agendador (Django-Q) ou manualmente via bot com o comando `sincronizar`.
-2. A planilha e baixada e lida. Cada linha vira um registro de `Ferias` ligado a um `Colaborador`.
-3. O sistema faz `upsert`: atualiza quem ja existe e insere quem e novo.
-4. O resultado (total inseridos, atualizados, removidos) e notificado via WhatsApp.
+2. A fonte principal e a Google Sheets API. Se ela falhar, o sistema ainda pode usar export `.xlsx` como fallback.
+3. Cada linha vira um registro de `Ferias` ligado a um `Colaborador`.
+4. O sistema faz `upsert`: atualiza quem ja existe e insere quem e novo.
+5. O resultado (total inseridos, atualizados, removidos) e notificado via WhatsApp.
 
 ### Cache local
-- A planilha baixada fica em cache por um numero de minutos configuravel em `OperationalSettings`.
-- Enquanto o cache for valido, a proxima sync usa o arquivo local sem baixar novamente.
+- O snapshot lido da planilha pode ficar em cache por um numero de minutos configuravel em `OperationalSettings`.
+- Se a leitura vier do fallback `.xlsx`, o arquivo baixado tambem pode ser reaproveitado dentro da janela de cache.
 - O status do cache aparece na tela do modulo `block` e e exibido pelo bot.
 
 ### Campos sincronizados

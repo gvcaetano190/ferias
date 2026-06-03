@@ -1,187 +1,140 @@
-# Integracao Kanbanize (Businessmap)
+# Controle de Ferias
 
-Este projeto possui um app Django integrado (`apps.kanbanize`) para comunicacao direta com a API V2 do Kanbanize/Businessmap.
+Sistema Django para operar o ciclo de ferias da empresa com foco em:
 
-## Configuracao
+- sincronizar a planilha de origem
+- manter uma base operacional local confiavel
+- prever bloqueios e desbloqueios
+- validar o estado real no AD e no TOTVS
+- executar a fila final com trilha de auditoria
+- expor a operacao via dashboard web, automacoes e app de linguagem natural
 
-A configuracao das credenciais do Kanbanize nao e feita por `.env` ou chaves expostas no codigo, mas sim utilizando a tabela `OperationalSettings` pelo painel de Admin do Django.
+## Visao Rapida
 
-1. Acesse o painel Admin em `/admin`
-2. Va em **Core > Configuracoes operacionais**
-3. Preencha os campos:
-   - **Kanbanize base url**: `https://SUA_EMPRESA.kanbanize.com`
-   - **Kanbanize api key**: `sua_chave_de_api_aqui`
-   - **Kanbanize board id**: `75`
-
-O campo `Kanbanize board id` define qual board os scripts podem consultar e movimentar. Para trocar a area de trabalho atendida pela integracao, basta alterar esse valor no Admin.
-
-Quando a estrutura do board e sincronizada, os nomes e IDs de workflows, colunas e lanes ficam salvos no banco. Isso permite que o sistema resolva nomes como `Desligamento` e `Done` usando o cache local antes de falar com a API.
-
-## Scripts Utilitarios
-
-Dois scripts de conveniencia foram disponibilizados na pasta `scripts/`. Eles devem ser rodados no ambiente virtual ativado e usam sempre o board configurado no Admin.
-
-### Descobrir Estrutura do Board Configurado
-
-Usado para ver a lista de IDs de Workflows, Colunas e Lanes do board configurado.
-Esse comando tambem sincroniza a estrutura no banco.
-
-```bash
-python scripts/descobrir_estrutura_board.py
+```text
+Google Sheets / XLSX fallback
+        ↓
+Sincronizacao para banco local
+        ↓
+Preview operacional do Block
+        ↓
+Check real no AD e TOTVS
+        ↓
+Fila final de execucao
+        ↓
+Writeback / notificacoes / historico
 ```
 
-### Mover Card
+O projeto usa uma arquitetura modular por dominio. Nao e Clean Architecture pura, mas segue um desenho pragmatico com:
 
-Script focado em movimentar cards dentro do board configurado. Aceita `--card-id` exato ou `--search` para pesquisar no titulo.
-Ao mover um card, o script primeiro tenta resolver `workflow`, `column` e `lane` pelo que esta salvo no banco. Se nao encontrar, ele sincroniza a estrutura do board e tenta novamente.
+- `views` e comandos como camada de entrada
+- `services` como camada de caso de uso
+- `repositories` para acesso ao banco
+- `integrations` para APIs e automacoes externas
+- `apps/<dominio>` para agrupar regra de negocio
 
-```bash
-# Mover passando ID exato do card
-python scripts/mover_card_desligamento.py \
-  --card-id 73931 \
-  --workflow "Desligamento" \
-  --column "Done" \
-  --yes
+## Modulos Principais
 
-# Mover passando termo de busca
-python scripts/mover_card_desligamento.py \
-  --search "PRINT715" \
-  --workflow "Desligamento" \
-  --column "Done"
-```
+- `apps/sync`: sincronizacao da planilha para o banco
+- `apps/block`: preview, verificacao operacional e execucao de bloqueios
+- `apps/totvs`: integracao com a API do TOTVS
+- `apps/people`: modelos operacionais de colaborador, ferias e acessos
+- `apps/notifications`: notificacoes e auditoria de divergencias
+- `apps/dashboard`: dashboard web principal
+- `apps/lang`: agente conversacional e orquestracao de tools
+- `integrations/ad`: integracao com Active Directory
+- `integrations/totvs`: cliente HTTP puro do TOTVS
 
-## Testes Unitarios
+## Como Subir
 
-Para garantir a qualidade, os testes unitarios do client (`KanbanizeAPI`) nao batem na API real.
-Execute os testes usando pytest:
-
-```bash
-pytest apps/kanbanize/tests/
-```
-
-## Lang local com LM Studio
-
-Foi adicionada uma base inicial para o app Lang em `apps.lang`, com cliente HTTP em `integrations/lmstudio`.
-
-### Variaveis de ambiente
-
-Configure no `.env`:
+### 1. Ambiente virtual
 
 ```bash
-LMSTUDIO_BASE_URL=http://127.0.0.1:1234/v1
-LMSTUDIO_MODEL=qwen/qwen3.5-9b
-LMSTUDIO_API_KEY=lm-studio
-LMSTUDIO_TIMEOUT_SECONDS=120
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-### Teste rapido no terminal
+### 2. Variaveis de ambiente
 
-Com o LM Studio rodando localmente:
+Use `.env.example` como referencia. Os principais pontos sao:
+
+- banco Django
+- credencial Google Sheets
+- URL da planilha
+- credenciais auxiliares de integracoes
+
+### 3. Rodar o sistema
+
+Servidor web:
 
 ```bash
-python manage.py lang_prompt "me responda com um teste rapido"
+.venv/bin/python scripts/server/run_server.py
 ```
 
-Perfis disponiveis:
+Web + scheduler:
 
 ```bash
-python manage.py lang_prompt "me responda com um teste rapido" --profile normal
-python manage.py lang_prompt "me responda com um teste rapido" --profile fast
-python manage.py lang_prompt "analise este problema com mais cuidado" --profile thinking
+./scripts/server/start_server.sh
 ```
 
-O atalho `--fast` continua disponivel e equivale a um perfil rapido com resposta curta.
-
-### Base local de conhecimento das APIs
-
-Para baixar documentacao oficial/publica das APIs usadas no projeto e reconstruir o indice local de conhecimento:
-
-```bash
-python manage.py lang_sync_knowledge
-```
-
-Os arquivos sao salvos em `data/lang_knowledge/` e o indice final vai para `data/lang_knowledge/index.json`.
-
-### Subir homolog sem tasks
-
-O script `scripts/server/start_server.sh` sobe web + `qcluster`.
-Para homologacao sem executar tasks agendadas, use:
+Homolog sem tasks:
 
 ```bash
 ./scripts/server/start_homolog_web.sh
 ```
 
-Ou rode diretamente:
+## Fluxos Operacionais
+
+### Sincronizar planilha
 
 ```bash
-python scripts/server/run_server.py
+.venv/bin/python manage.py run_spreadsheet_sync --force
 ```
 
-### Fallback de credenciais sem keyring
+Hoje a fonte principal de leitura e a Google Sheets API. Se ela falhar, o sistema ainda pode usar export `.xlsx` como fallback.
 
-Em ambientes de homologacao onde a biblioteca `keyring` nao estiver instalada, as integracoes podem usar variaveis de ambiente:
+### Rodar check operacional
 
 ```bash
-TOTVS_USERNAME=usuario_tecnico
-TOTVS_PASSWORD=senha_tecnica
-NINJAONE_CLIENT_ID=seu_client_id
-NINJAONE_CLIENT_SECRET=seu_client_secret
+.venv/bin/python manage.py shell
 ```
 
-Se essas variaveis estiverem presentes, elas tem prioridade como fallback de leitura de credenciais.
+No shell:
 
-## LangGraph Studio
-
-Foi adicionada uma base inicial do fluxo principal do Lang em LangGraph.
-
-- grafo principal: `apps/lang/langgraph_app.py`
-- estado: `apps/lang/langgraph_state.py`
-- nos: `apps/lang/langgraph_nodes.py`
-- configuracao do Studio: `langgraph.json`
-
-### Ver o Mermaid do fluxo
-
-```bash
-python manage.py langgraph_mermaid
+```python
+from apps.block.services import BlockService
+BlockService().processar_verificacao_operacional_block()
 ```
 
-### Instalar dependencias
+### Executar fila final
 
-```bash
-pip install -r requirements.txt
+```python
+from apps.block.services import BlockService
+BlockService().processar_verificacao_block(require_operational_queue=True)
 ```
 
-Para usar o Studio local, instale as dependencias extras:
+## Documentacao Recomendada
 
-```bash
-pip install -r requirements-langgraph-dev.txt
-```
+- [Visao de Arquitetura](/Users/gabriel.caetano/Documents/ferias/docs/ARQUITETURA_SISTEMA.md)
+- [Estrutura do Projeto](/Users/gabriel.caetano/Documents/ferias/docs/ESTRUTURA_PROJETO.md)
+- [Fluxo de Negocio](/Users/gabriel.caetano/Documents/ferias/docs/planning/PROCESSO_APLICACAO.md)
+- [Arquitetura do App Lang](/Users/gabriel.caetano/Documents/ferias/docs/ARQUITETURA_LANG.md)
 
-### Atualizar base do Lang apos deploy
+## Direcao Arquitetural Atual
 
-Depois de `git pull` em producao, rode migrations e reindexe a base local:
+As ultimas evolucoes do projeto seguem esta linha:
 
-```bash
-python manage.py migrate
-python manage.py lang_sync_knowledge
-```
+- mover regras pesadas para componentes pequenos e composiveis
+- deixar `services` como orquestradores de caso de uso
+- manter integracoes externas atras de adapters claros
+- reduzir acoplamento por injecao de dependencias onde fizer sentido
+- documentar o sistema para onboarding de quem nao participou da construcao
 
-O `lang_sync_knowledge` preenche a tabela `LangKnowledgeChunk`. Se o LM Studio expuser `/embeddings`, tambem grava vetores; se nao, a busca continua funcionando por texto/metadados.
+No `apps/lang`, os pacotes `graph/`, `memory/`, `rag/` e `routing/` sao a superficie oficial. Os arquivos antigos na raiz do app existem apenas por compatibilidade.
 
-### Abrir no Studio
+Nos fluxos criticos, a regra de negocio agora deve preferir contratos pequenos em vez de depender direto de integracoes concretas. Hoje isso ja aparece, por exemplo, em `apps/shared/contracts.py` e `apps/block/contracts.py`.
 
-```bash
-langgraph dev
-```
+## Observacao Importante
 
-O comando deve expor algo como:
-
-- `API: http://localhost:2024`
-- `Docs: http://localhost:2024/docs`
-- `LangSmith Studio Web UI: https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024`
-
-Se quiser evitar tracing externo no desenvolvimento local:
-
-```bash
-LANGSMITH_TRACING=false
-```
+Este repositorio contem artefatos operacionais e historicos locais em `data/`, `logs/` e algumas pastas de integracao. Para distribuicao externa, vale considerar uma futura limpeza entre codigo-fonte e dados de runtime.

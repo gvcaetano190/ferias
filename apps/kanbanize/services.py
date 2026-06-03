@@ -130,6 +130,98 @@ class KanbanizeBoardStructureService:
         return seen_ids
 
 
+class KanbanizeDeliveryBoardService:
+    WORKFLOW_NAME = "Entrega  / Envio"
+    MONITOR_WORKFLOW_NAME = "Monitor / Entrega  / Envio"
+    COLUMN_NAMES = (
+        "Na Logistica",
+        "Aguardando Retirar (Presencial)",
+        "Recebido pelo Colaborador",
+    )
+
+    def list_cards(
+        self,
+        *,
+        api: KanbanizeAPI,
+        board_id: int,
+        workflow_name: str | None = None,
+        column_names: list[str] | tuple[str, ...] | None = None,
+    ) -> dict[str, Any]:
+        workflow_name = workflow_name or self.WORKFLOW_NAME
+        selected_columns = list(column_names or self.COLUMN_NAMES)
+
+        structure_service = KanbanizeBoardStructureService()
+        workflow = structure_service.resolve_ids(
+            board_id=board_id,
+            workflow_name=workflow_name,
+        )
+        workflow_id = workflow.get("workflow_id")
+        if not workflow_id:
+            return {
+                "success": False,
+                "message": f"Nao encontrei o workflow '{workflow_name}' no cache do Kanbanize.",
+            }
+
+        resolved_columns: list[dict[str, Any]] = []
+        missing_columns: list[str] = []
+        for column_name in selected_columns:
+            resolved = structure_service.resolve_ids(
+                board_id=board_id,
+                workflow_name=workflow_name,
+                column_name=column_name,
+            )
+            if not resolved.get("column_id"):
+                missing_columns.append(column_name)
+                continue
+            resolved_columns.append(
+                {
+                    "name": column_name,
+                    "column_id": int(resolved["column_id"]),
+                }
+            )
+
+        if missing_columns:
+            missing = ", ".join(missing_columns)
+            return {
+                "success": False,
+                "message": f"Nao encontrei as colunas {missing} no workflow '{workflow_name}'.",
+            }
+
+        column_ids = [item["column_id"] for item in resolved_columns]
+        cards_result = api.buscar_cards_completos_paralelo(
+            board_ids=[board_id],
+            workflow_ids=[int(workflow_id)],
+            column_ids=column_ids,
+            per_page=200,
+            sem_detalhes=False,
+        )
+        if not cards_result.get("sucesso"):
+            return {
+                "success": False,
+                "message": f"Erro na API Kanbanize: {cards_result.get('mensagem')}",
+            }
+
+        grouped_cards: dict[int, list[dict[str, Any]]] = {column_id: [] for column_id in column_ids}
+        for card in cards_result.get("dados") or []:
+            column_id = int(card.get("column_id") or 0)
+            if column_id in grouped_cards:
+                grouped_cards[column_id].append(card)
+
+        return {
+            "success": True,
+            "workflow_name": workflow_name,
+            "workflow_id": int(workflow_id),
+            "columns": [
+                {
+                    "name": item["name"],
+                    "column_id": item["column_id"],
+                    "cards": grouped_cards.get(item["column_id"], []),
+                }
+                for item in resolved_columns
+            ],
+        }
+
+
 @dataclass
 class KanbanizeCommandResult:
     success: bool
@@ -492,7 +584,7 @@ class KanbanizeOverdueReturnAlertService:
             )
 
             if notify:
-                from apps.bot.services import BotService
+                from apps.lang.whatsapp_service import LangWhatsappService
                 from django.conf import settings as django_settings
 
                 allowed_group = getattr(django_settings, "BOT_ALLOWED_GROUP", "")
@@ -502,9 +594,9 @@ class KanbanizeOverdueReturnAlertService:
                         "message": "BOT_ALLOWED_GROUP não está configurado.",
                         "alerts_sent": alerts_sent,
                     }
-                BotService()._reply_text(
-                    allowed_group,
-                    message,
+                LangWhatsappService()._send_text(
+                    reply_to=allowed_group,
+                    text=message,
                     mentioned=self._build_mentions(
                         settings.kanbanize_overdue_contact or settings.kanbanize_checklist_contact
                     ),

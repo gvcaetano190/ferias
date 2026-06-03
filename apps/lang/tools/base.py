@@ -6,7 +6,7 @@ import re
 from typing import Any
 import unicodedata
 
-from apps.bot.queries import BotQueryService
+from apps.lang.bot_queries import BotQueryService
 from apps.people.models import Colaborador
 from django.db.models import Q
 
@@ -52,27 +52,86 @@ class BaseTool:
         }
 
 
+PERSON_STOP_WORDS = {
+    "a",
+    "acesso",
+    "ad",
+    "agora",
+    "amanha",
+    "ativos",
+    "bloquear",
+    "chefe",
+    "colaborador",
+    "colaboradora",
+    "como",
+    "da",
+    "dados",
+    "de",
+    "departamento",
+    "desbloquear",
+    "do",
+    "email",
+    "e",
+    "esta",
+    "está",
+    "ferias",
+    "férias",
+    "gestor",
+    "login",
+    "na",
+    "ninja",
+    "no",
+    "notebook",
+    "o",
+    "onde",
+    "qual",
+    "quando",
+    "que",
+    "quem",
+    "retorna",
+    "retorno",
+    "sai",
+    "saida",
+    "saiu",
+    "status",
+    "tem",
+    "totvs",
+    "usuario",
+    "usuário",
+    "volta",
+    "vpn",
+    "é",
+}
+
+
 def _normalize_person_text(value: str) -> str:
     ascii_value = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode("ascii")
-    return " ".join(ascii_value.lower().split())
+    return " ".join(re.findall(r"[a-z0-9_]+", ascii_value.lower()))
+
+
+def _person_lookup_tokens(value: str) -> list[str]:
+    normalized = _normalize_person_text(value)
+    return [
+        token for token in normalized.split()
+        if len(token) >= 2 and token not in PERSON_STOP_WORDS
+    ]
 
 
 def _score_candidate(term: str, candidate: Colaborador) -> int:
-    normalized_term = _normalize_person_text(term)
-    tokens = [token for token in normalized_term.split() if len(token) >= 2]
+    tokens = _person_lookup_tokens(term)
+    lookup_text = " ".join(tokens)
     haystack = _normalize_person_text(f"{candidate.nome} {candidate.email or ''} {candidate.login_ad or ''}")
     score = 0
     for token in tokens:
         if token in haystack:
             score += 3
-    if normalized_term and normalized_term in haystack:
+    if lookup_text and lookup_text in haystack:
         score += 10
     return score
 
 
 def _find_collaborator_candidates(term: str, *, limit: int = 5) -> list[Colaborador]:
-    normalized_term = _normalize_person_text(term)
-    tokens = [token for token in normalized_term.split() if len(token) >= 2]
+    tokens = _person_lookup_tokens(term)
     if not tokens:
         return []
 
@@ -91,14 +150,27 @@ def _find_collaborator_candidates(term: str, *, limit: int = 5) -> list[Colabora
 
 def _resolve_collaborator(term: str, queries: BotQueryService) -> tuple[Colaborador | None, list[Colaborador], str]:
     candidates = _find_collaborator_candidates(term)
-    normalized_term = _normalize_person_text(term)
+    tokens = _person_lookup_tokens(term)
+    lookup_text = " ".join(tokens)
+    
     strong_matches = []
+    all_tokens_matches = []
     for candidate in candidates:
         haystack = _normalize_person_text(f"{candidate.nome} {candidate.email or ''} {candidate.login_ad or ''}")
-        if normalized_term and normalized_term in haystack:
+        if lookup_text and lookup_text in haystack:
             strong_matches.append(candidate)
+        if tokens and all(token in haystack for token in tokens):
+            all_tokens_matches.append(candidate)
+
     if len(strong_matches) == 1:
         return strong_matches[0], strong_matches, ""
+        
+    if len(all_tokens_matches) == 1:
+        return all_tokens_matches[0], all_tokens_matches, ""
+        
+    if len(all_tokens_matches) > 1:
+        return None, all_tokens_matches, "multiple"
+
     if len(candidates) == 1:
         return candidates[0], candidates, ""
     if len(candidates) > 1:
@@ -129,6 +201,16 @@ def _parse_reference_date(value: str) -> date:
 def _parse_month_year(value: str) -> tuple[int, int]:
     normalized = _normalize_person_text(value)
     today = date.today()
+
+    if any(term in normalized for term in ("esse mes", "esse mês", "desse mes", "desse mês", "neste mes", "neste mês")):
+        return today.month, today.year
+    if any(term in normalized for term in ("mes que vem", "mês que vem", "proximo mes", "próximo mês", "mes seguinte", "mês seguinte")):
+        shifted = (today.year * 12 + (today.month - 1)) + 1
+        return (shifted % 12) + 1, shifted // 12
+    if any(term in normalized for term in ("mes passado", "mês passado", "ultimo mes", "último mês", "mes anterior", "mês anterior")):
+        shifted = (today.year * 12 + (today.month - 1)) - 1
+        return (shifted % 12) + 1, shifted // 12
+
     for nome, numero in MESES.items():
         if nome in normalized:
             match = re.search(rf"{nome}\s+(\d{{4}})", normalized)

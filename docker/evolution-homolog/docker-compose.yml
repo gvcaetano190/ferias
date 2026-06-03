@@ -1,0 +1,68 @@
+services:
+  evolution-api:
+    container_name: evolution-homolog-api
+    image: evoapicloud/evolution-api:latest
+    restart: unless-stopped
+    depends_on:
+      evolution-homolog-postgres:
+        condition: service_healthy
+      evolution-homolog-redis:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    env_file:
+      - .env
+    volumes:
+      - evolution_homolog_instances:/evolution/instances
+    networks:
+      - evolution-homolog-net
+
+  evolution-homolog-redis:
+    container_name: evolution-homolog-redis
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - evolution_homolog_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - evolution-homolog-net
+
+  evolution-homolog-postgres:
+    container_name: evolution-homolog-postgres
+    image: postgres:15
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DATABASE}
+      POSTGRES_USER: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - max_connections=300
+      - -c
+      - listen_addresses=*
+    volumes:
+      - evolution_homolog_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME} -d ${POSTGRES_DATABASE}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - evolution-homolog-net
+
+volumes:
+  evolution_homolog_instances:
+  evolution_homolog_redis:
+  evolution_homolog_postgres:
+
+networks:
+  evolution-homolog-net:
+    name: evolution-homolog-net

@@ -27,9 +27,14 @@ class TotvsIntegrationService:
     SYSTEM_NAME = "TOTVS"
     LOOKUP_MAX_WORKERS = 4
 
-    def __init__(self):
-        self.credential_store = TotvsCredentialStore()
-        self.access_repository = AcessoRepository()
+    def __init__(
+        self,
+        *,
+        credential_store: TotvsCredentialStore | None = None,
+        access_repository: AcessoRepository | None = None,
+    ):
+        self.credential_store = credential_store or TotvsCredentialStore()
+        self.access_repository = access_repository or AcessoRepository()
 
     def get_active_config(self) -> TotvsIntegrationConfig:
         config = TotvsIntegrationConfig.objects.filter(active=True).order_by("-updated_at").first()
@@ -126,13 +131,6 @@ class TotvsIntegrationService:
         )
         return resolved
 
-    def mark_error(self, *, message: str, config: TotvsIntegrationConfig | None = None) -> None:
-        config = config or self.get_active_config()
-        self._mark_test_result(
-            config,
-            status=TotvsIntegrationConfig.TEST_STATUS_ERROR,
-            message=message,
-        )
 
     def sincronizar_status_no_banco_por_login(
         self,

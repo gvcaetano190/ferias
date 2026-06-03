@@ -4,9 +4,11 @@ from django.contrib import admin
 
 from apps.lang.models import (
     LangConversationLog,
+    LangDatabaseChangeAudit,
     LangExecutionRun,
     LangExecutionStep,
     LangInboundMessage,
+    LangKnowledgeDocument,
     LangKnowledgeChunk,
     LangMemory,
     LangSessionState,
@@ -78,6 +80,14 @@ class LangKnowledgeChunkAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
 
 
+@admin.register(LangKnowledgeDocument)
+class LangKnowledgeDocumentAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "source_type", "status", "chunk_count", "uploaded_by", "created_at")
+    list_filter = ("status", "source_type", "is_active", "created_at")
+    search_fields = ("title", "source_name", "raw_file_path", "normalized_source_path", "checksum")
+    readonly_fields = ("created_at", "updated_at", "processed_at")
+
+
 @admin.register(LangInboundMessage)
 class LangInboundMessageAdmin(admin.ModelAdmin):
     list_display = ("id", "channel", "user_key", "session_key", "status", "attempt_count", "created_at")
@@ -111,4 +121,25 @@ class LangToolAuditAdmin(admin.ModelAdmin):
     list_filter = ("tool_name", "requires_confirmation", "confirmed", "created_at")
     search_fields = ("tool_name", "user_key", "session_key", "input_text")
     readonly_fields = ("created_at",)
+    ordering = ("-created_at",)
+
+
+@admin.register(LangDatabaseChangeAudit)
+class LangDatabaseChangeAuditAdmin(admin.ModelAdmin):
+    list_display = ("id", "action", "collaborator_name", "field_name", "old_value", "new_value", "user_key", "created_at")
+    list_filter = ("action", "tool_name", "field_name", "created_at")
+    search_fields = ("collaborator_name", "field_name", "old_value", "new_value", "user_key", "session_key")
+    readonly_fields = (
+        "user_key",
+        "session_key",
+        "tool_name",
+        "action",
+        "collaborator_id",
+        "collaborator_name",
+        "field_name",
+        "old_value",
+        "new_value",
+        "arguments_json",
+        "created_at",
+    )
     ordering = ("-created_at",)

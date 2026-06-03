@@ -1,5 +1,12 @@
 # Arquitetura do App Lang
 
+Este documento descreve o `apps/lang` como ele funciona hoje e qual direcao arquitetural devemos preservar:
+
+- o `lang` orquestra
+- os apps de dominio executam a regra de negocio
+- ferramentas e canais externos entram por adapters
+- transicoes antigas devem ser consolidadas aos poucos, nunca multiplicadas
+
 Este documento descreve o estado atual do `apps/lang`, a ideia original do projeto, o que já foi implantado e como continuar crescendo sem espalhar lógica de IA pelo sistema.
 
 ## Objetivo do projeto
@@ -35,28 +42,33 @@ As decisões de base foram:
 
 ```mermaid
 flowchart TD
-    A["Entrada: terminal hoje / WhatsApp depois"] --> B["LangGraphService.ask_with_metadata"]
-    B --> C["resume_session"]
-    C --> D{"Existe pendência?"}
-    D -->|Sim| E["retoma confirmação ou esclarecimento"]
-    D -->|Não| F["route_with_model"]
-    F --> G["IntentRouter"]
-    F --> H["ModelRouter"]
-    G --> I["validação final"]
-    H --> I
-    I --> J{"route"}
-    J -->|chat| K["chat_response"]
-    J -->|docs| L["search_docs"]
-    J -->|memory| M["retrieve_memory"]
-    J -->|tool/capabilities/ferias/pessoa| N["run_domain_tool"]
-    J -->|clarify| O["clarify_user"]
-    K --> P["MemoryAgent"]
-    L --> P
-    M --> P
-    N --> P
-    O --> P
-    P --> Q["logs + memória persistente quando relevante"]
-    Q --> R["resposta final"]
+    A["Entrada: terminal ou WhatsApp"] --> B["LangWhatsappService ou chamada direta"]
+    B --> C["LangStudioRuntimeService: inbox/run inicial"]
+    C --> D["LangGraphService.ask_with_metadata"]
+    D --> E["resume_session"]
+    E --> F{"Existe pendência?"}
+    F -->|Sim| G["retoma confirmação ou esclarecimento"]
+    F -->|Não| H["route_with_model"]
+    H --> I["IntentRouter + RoutingPolicy"]
+    H --> J["ModelRouter (sob demanda)"]
+    I --> K["validação final"]
+    J --> K
+    K --> L{"route"}
+    L -->|chat| M["chat_response"]
+    L -->|docs| N["search_docs"]
+    L -->|memory| O["retrieve_memory"]
+    L -->|tool/capabilities/ferias/pessoa| P["run_domain_tool"]
+    L -->|clarify| Q["clarify_user"]
+    M --> R["logs + resposta"]
+    N --> R
+    O --> R
+    P --> R
+    Q --> R
+    R --> S["MemoryAgent síncrono quando faz sentido"]
+    R --> T["memory postprocess em background quando aplicável"]
+    S --> U["LangStudioRuntimeService: steps/auditoria/finalização"]
+    T --> U
+    U --> V["resposta final"]
 ```
 
 ## Estrutura atual do app
@@ -65,13 +77,15 @@ Hoje o `apps/lang` já tem uma estrutura nova em paralelo com alguns módulos le
 
 ### Fachadas e fluxo
 
-- `langgraph_service.py`: entrada principal usada pelo app Lang.
-- `langgraph_app.py`: monta o grafo principal.
-- `langgraph_nodes.py`: nós executáveis do fluxo.
-- `langgraph_state.py`: estado compartilhado do grafo.
-- `services.py`: formatação de respostas, retomada de sessão, logs e utilidades.
+- `graph/service.py`: entrada principal usada pelo app Lang.
+- `graph/app.py`: monta o grafo principal.
+- `graph/nodes.py`: nós executáveis do fluxo.
+- `graph/state.py`: estado compartilhado do grafo.
+- `services.py`: coordenação conversacional, sessão, logs e utilidades.
 - `studio_service.py`: monta a visão operacional inicial do `Agent Control Studio`.
+- `studio_runtime.py`: persiste inbox, run, step, auditoria e eventos auxiliares.
 - `views.py` + `urls.py`: expõem a interface web inicial em `/lang/studio/`.
+- `whatsapp_service.py`: adaptador de canal para Evolution API e grupo homologado.
 
 ### Pacotes novos já criados
 
@@ -90,6 +104,7 @@ Hoje o `apps/lang` já tem uma estrutura nova em paralelo com alguns módulos le
 - `routing/`
   - `intent.py`
   - `model.py`
+  - `router.py`
 - `tools/`
   - `base.py`
   - `docs.py`
@@ -97,7 +112,14 @@ Hoje o `apps/lang` já tem uma estrutura nova em paralelo com alguns módulos le
   - `vacations.py`
   - `operations.py`
 
-### Observação importante
+### Observacao importante
+
+Os pacotes abaixo sao a superficie oficial para novas importacoes:
+
+- `apps.lang.graph.*`
+- `apps.lang.memory.*`
+- `apps.lang.rag.*`
+- `apps.lang.routing.*`
 
 Ainda existem módulos equivalentes na raiz do app, como:
 
@@ -110,7 +132,64 @@ Ainda existem módulos equivalentes na raiz do app, como:
 - `intent_router.py`
 - `model_router.py`
 
-Hoje isso funciona como uma fase de transição/compatibilidade. O projeto já está melhor organizado, mas a migração para usar só os pacotes novos ainda não foi finalizada.
+Hoje isso funciona como uma fase de transicao/compatibilidade. O objetivo atual nao e apagar tudo de uma vez, e sim manter a raiz antiga somente como compatibilidade enquanto os pontos internos passam a importar os pacotes novos.
+
+Direcao recomendada:
+
+1. parar de criar novas dependencias na raiz antiga
+2. concentrar evolucoes nos pacotes `graph/`, `memory/`, `rag/` e `routing/`
+3. manter wrappers de compatibilidade somente enquanto houver imports antigos externos
+4. eliminar duplicacao restante quando o comportamento estiver estabilizado
+
+Regra pratica para o time:
+
+- se for escrever codigo novo, importe dos pacotes
+- se encontrar import da raiz antiga, trate como compatibilidade
+- se precisar mover implementacao, faca sem mudar a API publica dos pacotes
+
+Wrappers legados permitidos hoje:
+
+- `apps.lang.intent_router`
+- `apps.lang.knowledge_base`
+- `apps.lang.memory_agent`
+- `apps.lang.memory_extractor`
+- `apps.lang.memory_policy`
+- `apps.lang.memory_service`
+- `apps.lang.model_router`
+- `apps.lang.rag_agent`
+- `apps.lang.langgraph_app`
+- `apps.lang.langgraph_nodes`
+- `apps.lang.langgraph_service`
+- `apps.lang.langgraph_state`
+
+Esses arquivos devem continuar pequenos e sem regra propria. Se crescerem de novo, a arquitetura voltou a andar para tras.
+
+## Camada operacional nova
+
+O projeto já tem uma camada operacional própria para observabilidade e fila lógica:
+
+- `LangInboundMessage`
+- `LangExecutionRun`
+- `LangExecutionStep`
+- `LangToolAudit`
+
+Isso permite separar:
+
+- mensagem recebida
+- execução do agente
+- passos internos relevantes
+- auditoria de tool crítica
+
+O Studio já consome essa camada e atualiza a visão via HTMX sem precisar `F5`.
+
+No canal WhatsApp, o `LangWhatsappService` usa uma fila sequencial simples por `session_key`:
+
+- mensagem entra como `PENDING`
+- o processador pega sempre a mais antiga primeiro
+- durante a execução ela vira `PROCESSING`
+- ao concluir, vira `DONE`, `FAILED` ou `WAITING_CONFIRMATION`
+
+Esse desenho foi escolhido porque o ambiente atual usa um único grupo de homologação/produção. Ele garante ordem sem trazer uma infraestrutura maior do que o problema pede.
 
 ## Ferramentas já implantadas
 
@@ -229,6 +308,15 @@ Tipos formais usados:
 
 A persistência automática tenta salvar apenas fatos úteis para contexto futuro, não qualquer resposta operacional temporária.
 
+### Política atual do WhatsApp para memória
+
+Hoje o canal do WhatsApp já usa duas estratégias:
+
+- memória síncrona só quando o tipo de pergunta justifica
+- pós-processamento em background para não travar respostas simples/operacionais
+
+Esse pós-processamento é disparado por `apps/lang/tasks.py`.
+
 ## RAG e base de conhecimento
 
 O sistema já possui um RAG híbrido funcional.
@@ -237,9 +325,23 @@ O sistema já possui um RAG híbrido funcional.
 
 - fontes em `data/lang_knowledge/`
 - chunks persistidos em `LangKnowledgeChunk`
+- documentos persistidos em `LangKnowledgeDocument`
 - sync por `python manage.py lang_sync_knowledge`
 - embeddings locais quando o endpoint estiver disponível
 - fallback lexical quando embeddings não existirem
+- `RAGService` como fachada principal de busca/ingestão
+
+### Pipeline oficial de ingestão documental
+
+Agora já existe um fluxo oficial para documentos novos:
+
+- upload pelo Studio
+- registro em `LangKnowledgeDocument`
+- armazenamento bruto
+- normalização para `.txt`
+- ingestão via `DocumentIngestionService`
+- indexação no RAG
+- reindexação da base híbrida
 
 ### Busca híbrida atual
 
@@ -275,6 +377,11 @@ Hoje já existem:
 - `LangSessionState`
 - `LangMemory`
 - `LangKnowledgeChunk`
+- `LangKnowledgeDocument`
+- `LangInboundMessage`
+- `LangExecutionRun`
+- `LangExecutionStep`
+- `LangToolAudit`
 
 Esses modelos já cobrem:
 
@@ -285,7 +392,7 @@ Esses modelos já cobrem:
 - memória durável
 - chunks de conhecimento
 
-O que ainda não existe é uma camada operacional separada para fila, timeline e auditoria de execução crítica. Isso é exatamente o próximo passo com o `Agent Control Studio`.
+Ou seja: a camada operacional separada já existe. O que continua evoluindo é a riqueza da timeline e das ações do painel.
 
 ## Agent Control Studio
 
@@ -301,20 +408,29 @@ Essa primeira versão já mostra:
 - memórias ativas
 - volume de chunks de conhecimento
 - status planejado x ativo das partes do agente
+- health cards de integração
+- auditoria por tool no detalhe da mensagem
+- retry básico por mensagem
+- cancelamento de mensagens ativas
+- filtros de inbox por status, rota, tool e texto
+- classificação visual de erro
+- retry automático para erro transitório com limite de tentativas
+- timeline agrupada por fase
+- detecção do step mais lento por run
+- pipeline oficial de ingestão documental
+- reprocessamento de documento pelo Studio
+- atualização automática da tela via HTMX
 
-Ele já ganhou a base persistente própria com:
-
-- `LangInboundMessage`
-- `LangExecutionRun`
-- `LangExecutionStep`
-- `LangToolAudit`
-- `LangStudioRuntimeService`
+Ele já ganhou a base persistente própria com `LangStudioRuntimeService` integrada ao fluxo do WhatsApp/homologação.
 
 Então o estado atual é:
 
 - o front do Studio já existe
 - a espinha dorsal de fila/execução já existe
-- o que ainda falta é integrar essa camada automaticamente ao fluxo do `LangGraphService` e enriquecer a timeline em tempo real
+- a fila sequencial por sessão já existe no WhatsApp
+- auto refresh já existe
+- retry básico já existe
+- o que ainda falta é aprofundar a timeline, filtros e cancelamento
 
 ## O que já melhorou estruturalmente
 
@@ -331,14 +447,13 @@ Estas melhorias já foram implantadas:
 
 ### Próxima grande entrega
 
-- `Agent Control Studio`
+- timeline mais rica e cancelamento no `Agent Control Studio`
 
 ### Depois disso
 
-- `tool_policy.py`
-- `tool_health_service.py`
-- pipeline de ingestão documental
-- adaptação do WhatsApp para chamar o `lang` como fluxo principal
+- mais granularidade de timeline no Studio
+- consolidação final dos módulos novos vs legados
+- expansão de testes fim a fim
 
 ## Como crescer lateralmente
 
@@ -391,21 +506,45 @@ LMSTUDIO_API_KEY=lm-studio
 
 ## Status do WhatsApp hoje
 
-Hoje o `lang` já entende e responde boa parte das intenções que antes dependiam de menu fixo, e o webhook do WhatsApp já ganhou um adaptador opcional para chamar o `LangGraphService`.
+Hoje o `lang` já entende e responde boa parte das intenções que antes dependiam de menu fixo, e o webhook do WhatsApp chama o fluxo principal do `LangGraphService`.
 
 Então o cenário real é:
 
-- o agente `lang` já está funcional como app principal
-- o webhook ainda pode operar em modo legado ou modo `lang`, controlado por `LANG_WHATSAPP_ENABLED`
+- o agente `lang` já está funcional como app principal no ambiente de homologação
+- o webhook usa `LangWhatsappService` como canal único de entrada
 - o grupo de homologação pode ser isolado por `BOT_ALLOWED_GROUP`, por exemplo `120363387414003541@g.us`
 
 Na prática:
 
-- `LANG_WHATSAPP_ENABLED=false`: continua usando `BotService`
-- `LANG_WHATSAPP_ENABLED=true`: usa `LangWhatsappService`
 - `BOT_ALLOWED_GROUP=<jid-do-grupo>`: limita o processamento ao grupo autorizado
 - `LANG_WHATSAPP_USE_MODEL_ROUTER=true|false`: controla se o WhatsApp usa o roteamento por LLM
 - `LANG_WHATSAPP_USE_MEMORY_AGENT=true|false`: controla se o WhatsApp salva memória no fluxo síncrono
 - `LANG_WHATSAPP_SEND_PRESENCE=true|false`: envia indicador de digitação no WhatsApp antes da resposta
+- `LANG_WHATSAPP_PRESENCE_DELAY_MS`: ajusta a latência do indicador de digitação
+
+### Política atual do canal WhatsApp
+
+Hoje o canal já tem algumas decisões de produção embutidas:
+
+- saudações simples como `oi`, `olá`, `bom dia`, `boa tarde` e `boa noite` respondem direto, sem tool e sem LLM
+- pedidos explícitos de ajuda/menu/capacidades entram em fast-path
+- o cache do WhatsApp não é mais genérico por texto:
+  - respostas operacionais vivas não entram em cache
+  - apenas capacidades/menu usam cache seguro
+- o `MemoryAgent` síncrono foi reduzido para não pesar em intents rápidas e consultas operacionais óbvias
+- memória pesada pode seguir em pós-processamento
+
+### Política atual de confiança do roteamento
+
+O sistema agora também já tem uma política formal de confiança:
+
+- `high`: não chama `model_router`
+- `medium` e `low`: podem chamar `model_router`
+
+Isso foi centralizado em:
+
+- `apps/lang/routing_policy.py`
+
+E o `route_reason` já registra o nível de confiança observado.
 
 Essa separação foi intencional para primeiro estabilizar tools, memória, RAG e confirmação antes de trocar o canal de entrada de produção.

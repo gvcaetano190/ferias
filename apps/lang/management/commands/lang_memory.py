@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.lang.memory_service import MemoryService
+from apps.lang.memory.service import MemoryService
 
 
 class Command(BaseCommand):

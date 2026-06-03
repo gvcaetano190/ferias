@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone
@@ -393,9 +394,46 @@ class BlockPreviewService:
 
     def _sync_cache_info(self) -> dict:
         from apps.core.models import OperationalSettings
+        import json
 
         operational_settings = OperationalSettings.get_solo()
         cache_window = int(operational_settings.cache_minutes or 0)
+        snapshot_cache_file = Path(
+            getattr(
+                settings,
+                "SPREADSHEET_SYNC_CACHE_FILE",
+                settings.DOWNLOAD_DIR.parent / "spreadsheet_sync_cache.json",
+            )
+        )
+
+        if snapshot_cache_file.exists():
+            try:
+                payload = json.loads(snapshot_cache_file.read_text(encoding="utf-8"))
+                fetched_at = datetime.fromisoformat(payload["fetched_at"])
+                age_minutes = max(0, int((datetime.now().timestamp() - fetched_at.timestamp()) / 60))
+                remaining_minutes = max(0, cache_window - age_minutes)
+                is_valid = remaining_minutes > 0
+                source = payload.get("source") or "google_sheets_api"
+                return {
+                    "configured_minutes": cache_window,
+                    "has_cache": True,
+                    "is_valid": is_valid,
+                    "status": "Cache ativo" if is_valid else "Cache expirado",
+                    "detail": (
+                        f"Ultima leitura via {source} ha {age_minutes} min. "
+                        f"{remaining_minutes} min restantes para nova leitura automatica."
+                        if is_valid
+                        else f"O cache da leitura via {source} expirou. A proxima sincronizacao buscara a planilha novamente."
+                    ),
+                    "file_name": payload.get("file_label") or "api:google_sheets",
+                    "age_minutes": age_minutes,
+                    "remaining_minutes": remaining_minutes,
+                    "last_download_at": fetched_at.astimezone(timezone.get_current_timezone()),
+                    "source": source,
+                }
+            except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+                pass
+
         cached_files = sorted(
             settings.DOWNLOAD_DIR.glob("planilha_*.xlsx"),
             key=lambda item: item.stat().st_mtime,
@@ -431,4 +469,5 @@ class BlockPreviewService:
                 latest.stat().st_mtime,
                 tz=timezone.get_current_timezone(),
             ),
+            "source": "xlsx_export",
         }

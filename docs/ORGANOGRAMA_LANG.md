@@ -97,9 +97,9 @@ flowchart TD
 
 Arquivos principais:
 
-- `apps/lang/langgraph_app.py`
-- `apps/lang/langgraph_nodes.py`
-- `apps/lang/langgraph_service.py`
+- `apps/lang/graph/app.py`
+- `apps/lang/graph/nodes.py`
+- `apps/lang/graph/service.py`
 
 ### 2. RagAgent
 
@@ -112,8 +112,8 @@ Arquivos principais:
 
 Arquivos principais:
 
-- `apps/lang/rag_agent.py`
-- `apps/lang/knowledge_base.py`
+- `apps/lang/rag/agent.py`
+- `apps/lang/rag/knowledge_base.py`
 - `apps/lang/embedding_service.py`
 
 ### 3. MemoryAgent
@@ -135,10 +135,14 @@ Tipos de memória:
 
 Arquivos principais:
 
-- `apps/lang/memory_agent.py`
-- `apps/lang/memory_extractor.py`
-- `apps/lang/memory_policy.py`
-- `apps/lang/memory_service.py`
+- `apps/lang/memory/agent.py`
+- `apps/lang/memory/extractor.py`
+- `apps/lang/memory/policy.py`
+- `apps/lang/memory/service.py`
+
+Observacao:
+
+Os arquivos da raiz do app ainda existem por compatibilidade, mas novos imports devem usar os pacotes `graph/`, `memory/`, `rag/` e `routing/`.
 
 ## Fluxo Resumido
 

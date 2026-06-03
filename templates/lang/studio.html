@@ -4,234 +4,167 @@
 
 {% block content %}
 <section class="space-y-6">
-  <div class="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-    <article class="overflow-hidden rounded-[32px] border border-white/70 bg-slate-950 text-white shadow-soft">
-      <div class="bg-[radial-gradient(circle_at_top_left,_rgba(125,211,252,0.25),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(14,165,233,0.22),_transparent_32%),linear-gradient(135deg,_#020617_0%,_#0f172a_58%,_#111827_100%)] px-6 py-7 lg:px-8">
-        <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div class="max-w-3xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.34em] text-cyan-200/80">Agent Control Studio</p>
-            <h2 class="mt-3 text-3xl font-black tracking-tight text-white lg:text-4xl">Centro operacional do Lang para enxergar fila, contexto e decisões</h2>
-            <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-300">
-              Esta primeira versão já mostra a operação real do agente usando logs, memória, confirmações pendentes e uso das tools.
-              A próxima etapa é ligar a fila persistente e a timeline completa de execução por mensagem.
-            </p>
+  {% include "lang/partials/studio_live.html" %}
+
+  <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Base de Conhecimento</p>
+        <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Alimentar a Memória do Agente (RAG)</h3>
+        <p class="mt-1 text-sm text-slate-500">Envie um <strong>.txt</strong>, <strong>.pdf</strong> ou <strong>.docx</strong>, ou cole um texto abaixo. O <em>Nome da fonte</em> é opcional — se vazio, usa o nome do arquivo.</p>
+      </div>
+      <div class="shrink-0 rounded-2xl bg-emerald-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-700">ChromaDB ativo</div>
+    </div>
+
+    {% if messages %}
+      <div class="mt-5 space-y-2">
+        {% for message in messages %}
+          <div class="flex items-start gap-3 rounded-[16px] px-4 py-3 text-sm font-medium
+            {% if 'success' in message.tags %}bg-emerald-50 text-emerald-800 border border-emerald-200
+            {% elif 'error' in message.tags %}bg-rose-50 text-rose-800 border border-rose-200
+            {% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">
+            <span>{{ message }}</span>
           </div>
-          <div class="grid gap-3 rounded-[24px] border border-white/10 bg-white/5 p-4 backdrop-blur sm:grid-cols-2">
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_400px]">
+      <form method="post" action="{% url 'lang:studio_rag_upload' %}" enctype="multipart/form-data" id="rag-upload-form">
+        {% csrf_token %}
+        <div class="grid gap-6 sm:grid-cols-2">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-[0.22em] text-slate-500 mb-3">Arquivo (.pdf, .txt ou .docx)</label>
+            <label for="rag-file-input"
+                   class="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-10 transition hover:border-brand-400 hover:bg-brand-50/40"
+                   id="rag-drop-zone">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <p class="text-center text-sm text-slate-500" id="rag-file-label">Arraste ou <span class="font-semibold text-brand-600">clique para selecionar</span></p>
+              <p class="text-xs text-slate-400">PDF, TXT ou DOCX — máx. 20 MB</p>
+            </label>
+            <input type="file" name="rag_file" id="rag-file-input" accept=".pdf,.txt,.docx" class="sr-only"
+                   onchange="document.getElementById('rag-file-label').innerHTML = this.files[0]?.name ? '<strong>' + this.files[0].name + '</strong>' : 'Arraste ou <span class=\'font-semibold text-brand-600\'>clique para selecionar</span>'">
+          </div>
+
+          <div class="flex flex-col gap-3">
             <div>
-              <p class="text-[11px] uppercase tracking-[0.28em] text-cyan-200/70">Agora</p>
-              <p class="mt-2 text-2xl font-black">{{ generated_at|date:"H:i" }}</p>
-              <p class="text-xs text-slate-400">{{ generated_at|date:"d/m/Y" }}</p>
+              <label for="source-name" class="block text-xs font-semibold uppercase tracking-[0.22em] text-slate-500 mb-2">Nome da fonte <span class="normal-case font-normal text-slate-400">(opcional)</span></label>
+              <input type="text" name="source_name" id="source-name"
+                     placeholder="Ex: politica_ferias_2025"
+                     class="w-full rounded-[14px] border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200">
             </div>
-            <div>
-              <p class="text-[11px] uppercase tracking-[0.28em] text-cyan-200/70">Signature move</p>
-              <p class="mt-2 text-sm font-semibold text-white">Control room clara</p>
-              <p class="mt-1 text-xs leading-6 text-slate-400">A interface deixa explícito o que está vivo, o que aguarda ação humana e o que ainda está em construção.</p>
+            <div class="flex flex-1 flex-col">
+              <label for="raw-text" class="block text-xs font-semibold uppercase tracking-[0.22em] text-slate-500 mb-2">Ou cole o texto diretamente</label>
+              <textarea name="raw_text" id="raw-text" rows="7"
+                        placeholder="Cole aqui políticas de RH, manuais, regras internas..."
+                        class="flex-1 w-full resize-none rounded-[14px] border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200"></textarea>
             </div>
           </div>
         </div>
-      </div>
-    </article>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-      {% for item in operations_health %}
-        <article class="rounded-[28px] border border-white/70 bg-white/85 p-5 shadow-soft backdrop-blur">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.28em] text-brand-500">{{ item.label }}</p>
-              <h3 class="mt-2 text-xl font-black text-slate-900">{{ item.value }}</h3>
+        <div class="mt-5 flex items-center justify-between gap-4">
+          <p class="text-xs text-slate-400">O conteúdo será fragmentado em chunks semânticos e salvo no ChromaDB local.</p>
+          <button type="submit" id="rag-submit-btn"
+                  class="flex shrink-0 items-center gap-2 rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-brand-700 active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Alimentar Agente
+          </button>
+        </div>
+      </form>
+
+      <div>
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Documentos na base</p>
+          <span class="rounded-full bg-brand-50 px-3 py-1 text-[11px] font-semibold text-brand-700">{{ rag_total_chunks }} chunk{{ rag_total_chunks|pluralize:"s" }} total</span>
+        </div>
+
+        <div class="space-y-2">
+          {% for document in knowledge_documents %}
+            <div class="rounded-[16px] border border-slate-200 bg-white px-4 py-3 transition hover:shadow-sm">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-slate-800">{{ document.title }}</p>
+                  <p class="mt-1 text-xs text-slate-400">
+                    {{ document.source_type|upper }} · {{ document.chunk_count }} chunk{{ document.chunk_count|pluralize:"s" }} · {{ document.created_at|date:"d/m H:i" }}
+                    {% if document.uploaded_by %} · por {{ document.uploaded_by }}{% endif %}
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  {% if document.status == 'READY' %}
+                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700">indexado</span>
+                  {% elif document.status == 'FAILED' %}
+                    <span class="rounded-full bg-rose-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-700">falhou</span>
+                  {% elif document.status == 'PROCESSING' %}
+                    <span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700">processando</span>
+                  {% else %}
+                    <span class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-600">pendente</span>
+                  {% endif %}
+                  <form method="post" action="{% url 'lang:studio_document_reprocess' document.id %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-50" title="Reprocessar documento">
+                      ↻
+                    </button>
+                  </form>
+                </div>
+              </div>
+              {% if document.error_message %}
+                <p class="mt-2 text-xs text-rose-600 bg-rose-50 rounded-lg px-3 py-2">{{ document.error_message }}</p>
+              {% endif %}
             </div>
-            {% if item.status == "healthy" %}
-              <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">ativo</span>
-            {% else %}
-              <span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">planejado</span>
-            {% endif %}
-          </div>
-          <p class="mt-3 text-sm leading-6 text-slate-600">{{ item.description }}</p>
-        </article>
-      {% endfor %}
-    </div>
-  </div>
+          {% empty %}
+            {# Sem documentos na pipeline, mostra os que estao direto no Chroma #}
+          {% endfor %}
 
-  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-    {% for card in summary_cards %}
-      <article class="rounded-[28px] border border-white/70 bg-white/85 p-5 shadow-soft backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-brand-500">{{ card.label }}</p>
-        <div class="mt-4 flex items-end justify-between gap-3">
-          <h3 class="text-4xl font-black tracking-tight text-slate-900">{{ card.value }}</h3>
-          {% if card.tone == "brand" %}
-            <span class="rounded-full bg-brand-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-700">live</span>
-          {% elif card.tone == "amber" %}
-            <span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">atenção</span>
-          {% elif card.tone == "mint" %}
-            <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">memória</span>
-          {% else %}
-            <span class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-700">base</span>
+          {% if not knowledge_documents %}
+            {% for doc in rag_documents %}
+              <div class="flex items-center justify-between rounded-[16px] bg-slate-50 px-4 py-3">
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-semibold text-slate-800">{{ doc.source }}</p>
+                  <p class="mt-1 text-xs text-slate-400">Indexado diretamente no ChromaDB (sem pipeline)</p>
+                </div>
+                <span class="ml-3 shrink-0 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-700">{{ doc.chunks }} chunk{{ doc.chunks|pluralize:"s" }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if not knowledge_documents and not rag_documents %}
+            <div class="rounded-[16px] border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-400">
+              <p class="font-semibold">Nenhum documento na base ainda</p>
+              <p class="mt-1 text-xs">Envie um arquivo ou cole um texto ao lado para o agente aprender.</p>
+            </div>
           {% endif %}
         </div>
-        <p class="mt-3 text-sm leading-6 text-slate-500">{{ card.hint }}</p>
-      </article>
-    {% endfor %}
-  </div>
-
-  <div class="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
-    <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
-      <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Queue snapshot</p>
-      <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Leitura rápida da fila do Studio</h3>
-      <div class="mt-5 grid gap-3 sm:grid-cols-2">
-        {% for item in queue_snapshot %}
-          <div class="rounded-[22px] bg-slate-50 px-4 py-4">
-            <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">{{ item.label }}</p>
-            <p class="mt-2 text-3xl font-black text-slate-900">{{ item.count }}</p>
-          </div>
-        {% endfor %}
       </div>
-    </article>
-
-    <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
-      <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Execution spine</p>
-      <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Base persistente da execução</h3>
-      <div class="mt-5 grid gap-3 sm:grid-cols-3">
-        <div class="rounded-[22px] bg-slate-50 px-4 py-4">
-          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Runs totais</p>
-          <p class="mt-2 text-3xl font-black text-slate-900">{{ execution_overview.total_runs }}</p>
-        </div>
-        <div class="rounded-[22px] bg-emerald-50 px-4 py-4">
-          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-600">Concluídos</p>
-          <p class="mt-2 text-3xl font-black text-slate-900">{{ execution_overview.completed_runs }}</p>
-        </div>
-        <div class="rounded-[22px] bg-rose-50 px-4 py-4">
-          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-rose-600">Falhas</p>
-          <p class="mt-2 text-3xl font-black text-slate-900">{{ execution_overview.failed_runs }}</p>
-        </div>
-      </div>
-    </article>
-  </div>
-
-  <div class="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-    <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Inbox operacional</p>
-          <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Mensagens recentes e status do agente</h3>
-        </div>
-        <div class="rounded-2xl bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
-          base da futura fila persistente
-        </div>
-      </div>
-
-      <div class="mt-6 space-y-4">
-        {% for item in recent_messages %}
-          <article class="rounded-[24px] border border-slate-200/80 bg-slate-50/85 p-4 transition hover:-translate-y-0.5 hover:bg-white">
-            <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white">{{ item.route_name }}</span>
-                  {% if item.status == "WAITING_CONFIRMATION" %}
-                    <span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">aguardando confirmação</span>
-                  {% else %}
-                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">concluído</span>
-                  {% endif %}
-                  <span class="text-xs font-medium text-slate-400">{{ item.created_at|date:"d/m H:i" }}</span>
-                </div>
-                <p class="mt-3 text-sm font-semibold text-slate-900">{{ item.input_text }}</p>
-                <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.final_answer|default:"Sem resposta final registrada." }}</p>
-              </div>
-              <div class="grid min-w-[220px] gap-2 rounded-[20px] bg-white p-3 text-sm text-slate-600 shadow-sm">
-                <p><span class="font-semibold text-slate-900">Usuário:</span> {{ item.user_key }}</p>
-                <p><span class="font-semibold text-slate-900">Sessão:</span> {{ item.session_key }}</p>
-                <p><span class="font-semibold text-slate-900">Tools:</span> {{ item.tool_names|join:", "|default:"chat direto" }}</p>
-                <p><span class="font-semibold text-slate-900">Memórias:</span> {{ item.memory_hits }} | <span class="font-semibold text-slate-900">Docs:</span> {{ item.doc_hits }}</p>
-              </div>
-            </div>
-          </article>
-        {% empty %}
-          <div class="rounded-[24px] border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center text-sm text-slate-500">
-            Ainda não existem mensagens processadas pelo Lang para exibir aqui.
-          </div>
-        {% endfor %}
-      </div>
-    </article>
-
-    <div class="grid gap-4">
-      <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Hot paths</p>
-        <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Rotas e tools mais acionadas</h3>
-        <div class="mt-5 grid gap-5">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Rotas</p>
-            <div class="mt-3 space-y-3">
-              {% for item in route_usage %}
-                <div>
-                  <div class="flex items-center justify-between text-sm">
-                    <span class="font-semibold text-slate-800">{{ item.name }}</span>
-                    <span class="text-slate-500">{{ item.count }}</span>
-                  </div>
-                  <div class="mt-2 h-2 rounded-full bg-slate-100">
-                    <div class="h-2 rounded-full bg-gradient-to-r from-brand-500 to-cyan-400" style="width: {% widthratio item.count 12 100 %}%"></div>
-                  </div>
-                </div>
-              {% empty %}
-                <p class="text-sm text-slate-500">Sem rotas registradas ainda.</p>
-              {% endfor %}
-            </div>
-          </div>
-
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Tools</p>
-            <div class="mt-3 space-y-3">
-              {% for item in tool_usage %}
-                <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
-                  <span class="font-semibold text-slate-800">{{ item.name }}</span>
-                  <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm">{{ item.count }}</span>
-                </div>
-              {% empty %}
-                <p class="text-sm text-slate-500">Sem tools executadas ainda.</p>
-              {% endfor %}
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Human in control</p>
-        <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Confirmações pendentes</h3>
-        <div class="mt-5 space-y-3">
-          {% for item in pending_confirmations %}
-            <article class="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-sm font-semibold text-slate-900">{{ item.pending_tool }}</p>
-                <span class="text-xs font-medium text-amber-700">{{ item.updated_at|date:"d/m H:i" }}</span>
-              </div>
-              <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.prompt_text|default:"Sem prompt resumido." }}</p>
-              <p class="mt-2 text-xs uppercase tracking-[0.18em] text-slate-400">
-                {{ item.user_key }} · {{ item.session_key }} · {{ item.candidate_count }} candidato(s)
-              </p>
-            </article>
-          {% empty %}
-            <div class="rounded-[22px] border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-500">
-              Nenhuma confirmação pendente no momento.
-            </div>
-          {% endfor %}
-        </div>
-      </article>
-
-      <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Memory radar</p>
-        <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Distribuição das memórias ativas</h3>
-        <div class="mt-5 space-y-3">
-          {% for item in memory_breakdown %}
-            <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
-              <span class="font-semibold text-slate-800">{{ item.memory_type }}</span>
-              <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm">{{ item.total }}</span>
-            </div>
-          {% empty %}
-            <div class="rounded-[22px] border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-500">
-              Ainda não existem memórias persistidas.
-            </div>
-          {% endfor %}
-        </div>
-      </article>
     </div>
-  </div>
+  </article>
 </section>
+
+<script>
+  const dropZone = document.getElementById('rag-drop-zone');
+  const fileInput = document.getElementById('rag-file-input');
+
+  ['dragenter', 'dragover'].forEach(evt =>
+    dropZone?.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.add('border-brand-500', 'bg-brand-50/60'); })
+  );
+  ['dragleave', 'drop'].forEach(evt =>
+    dropZone?.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.remove('border-brand-500', 'bg-brand-50/60'); })
+  );
+  dropZone?.addEventListener('drop', (e) => {
+    const files = e.dataTransfer.files;
+    if (files.length) {
+      fileInput.files = files;
+      document.getElementById('rag-file-label').innerHTML = '<strong>' + files[0].name + '</strong>';
+    }
+  });
+
+  document.getElementById('rag-upload-form')?.addEventListener('submit', () => {
+    const btn = document.getElementById('rag-submit-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg> Processando...';
+  });
+</script>
 {% endblock %}

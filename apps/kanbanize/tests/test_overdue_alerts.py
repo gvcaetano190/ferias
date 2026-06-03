@@ -25,7 +25,7 @@ class KanbanizeOverdueReturnAlertServiceTests(TestCase):
         settings.save()
 
     @override_settings(BOT_ALLOWED_GROUP="120363423378738083@g.us")
-    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.lang.whatsapp_service.LangWhatsappService._send_text")
     @mock.patch("apps.kanbanize.services.KanbanizeAPI")
     def test_run_sends_alert_for_overdue_card(
         self,
@@ -74,7 +74,7 @@ class KanbanizeOverdueReturnAlertServiceTests(TestCase):
         self.assertEqual(result["alerts_sent"], 1)
         self.assertEqual(KanbanizeAlertAudit.objects.count(), 1)
         reply_mock.assert_called_once()
-        message = reply_mock.call_args.args[1]
+        message = reply_mock.call_args.kwargs["text"]
         self.assertIn("Alerta de devolução pendente", message)
         self.assertIn("Máquina: PRINTI656", message)
         self.assertIn("Pessoa: Kevin Silva de Melo Santos", message)
@@ -82,7 +82,7 @@ class KanbanizeOverdueReturnAlertServiceTests(TestCase):
         self.assertEqual(reply_mock.call_args.kwargs["mentioned"], ["11987829405"])
 
     @override_settings(BOT_ALLOWED_GROUP="120363423378738083@g.us")
-    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.lang.whatsapp_service.LangWhatsappService._send_text")
     @mock.patch("apps.kanbanize.services.KanbanizeAPI")
     def test_run_sends_alert_when_card_reaches_five_days(
         self,
@@ -129,13 +129,13 @@ class KanbanizeOverdueReturnAlertServiceTests(TestCase):
 
         self.assertEqual(result["alerts_sent"], 1)
         reply_mock.assert_called_once()
-        message = reply_mock.call_args.args[1]
+        message = reply_mock.call_args.kwargs["text"]
         self.assertIn("Tempo desde a criação do card: 5 dias", message)
         self.assertIn("Pessoa: Kevin Silva de Melo Santos", message)
         self.assertIn("@5511987829405", message)
 
     @override_settings(BOT_ALLOWED_GROUP="120363423378738083@g.us")
-    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.lang.whatsapp_service.LangWhatsappService._send_text")
     @mock.patch("apps.kanbanize.services.KanbanizeAPI")
     def test_run_counts_from_card_creation_even_after_recent_move(
         self,
@@ -180,11 +180,11 @@ class KanbanizeOverdueReturnAlertServiceTests(TestCase):
 
         self.assertEqual(result["alerts_sent"], 1)
         reply_mock.assert_called_once()
-        message = reply_mock.call_args.args[1]
+        message = reply_mock.call_args.kwargs["text"]
         self.assertIn("Tempo desde a criação do card: 5 dias", message)
 
     @override_settings(BOT_ALLOWED_GROUP="120363423378738083@g.us")
-    @mock.patch("apps.bot.services.BotService._reply_text")
+    @mock.patch("apps.lang.whatsapp_service.LangWhatsappService._send_text")
     @mock.patch("apps.kanbanize.services.KanbanizeAPI")
     def test_run_skips_duplicate_alert_for_same_position(
         self,

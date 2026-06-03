@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.lang.knowledge_base import KnowledgeBase
-from apps.lang.memory_service import MemoryService
+from apps.lang.memory.service import MemoryService
+from apps.lang.rag_service import RAGService
 from apps.lang.tools.base import BaseTool, ToolContext
 
 
@@ -16,14 +16,24 @@ class SearchDocsTool(BaseTool):
         "qual endpoint o TOTVS usa?",
     ]
 
-    def __init__(self, knowledge_base: KnowledgeBase | None = None) -> None:
-        self.knowledge_base = knowledge_base or KnowledgeBase()
+    def __init__(self, rag_service: RAGService | None = None) -> None:
+        self.rag_service = rag_service or RAGService()
 
     def run(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         query = str(arguments.get("query") or "").strip()
         top_k = int(arguments.get("top_k") or 3)
-        items = self.knowledge_base.search(query, top_k=top_k)
-        return {"tool": self.name, "query": query, "items": items, "count": len(items)}
+        
+        items = self.rag_service.search(query, n_results=top_k)
+        formatted_items = [
+            {
+                "source": item["metadata"].get("source", "rag"),
+                "text": item["text"],
+                "metadata": item.get("metadata") or {},
+                "distance": item.get("distance"),
+            }
+            for item in items
+        ]
+        return {"tool": self.name, "query": query, "items": formatted_items, "count": len(formatted_items)}
 
 
 class RetrieveMemoryTool(BaseTool):

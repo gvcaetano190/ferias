@@ -199,7 +199,29 @@ class LangStudioRuntimeService:
             result_json=result or {},
         )
 
+    def record_background_note(
+        self,
+        *,
+        run: LangExecutionRun,
+        step_name: str,
+        payload: dict[str, Any] | None = None,
+    ) -> LangExecutionStep:
+        return LangExecutionStep.objects.create(
+            execution_run=run,
+            step_name=step_name,
+            step_order=99,
+            status=LangExecutionStep.STATUS_COMPLETED,
+            payload_json=payload or {},
+            finished_at=timezone.now(),
+            duration_ms=0,
+        )
+
     def _duration_ms(self, started_perf_counter: float | None) -> int:
         if started_perf_counter is None:
             return 0
         return max(int((perf_counter() - started_perf_counter) * 1000), 0)
+
+    def check_cancellation(self, run_id: int) -> None:
+        run = LangExecutionRun.objects.filter(id=run_id).select_related("inbound_message").first()
+        if run and run.inbound_message and run.inbound_message.status == LangInboundMessage.STATUS_CANCELLED:
+            raise Exception("Execucao cancelada pelo usuario.")

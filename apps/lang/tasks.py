@@ -1,15 +1,51 @@
-"""
-Tarefas agendadas do Bot.
-"""
 from __future__ import annotations
 
 import logging
-
-from django.conf import settings
-from django.utils import timezone
+from threading import Thread
 
 logger = logging.getLogger(__name__)
 
+
+def run_memory_postprocess(
+    *,
+    user_key: str,
+    session_key: str,
+    user_input: str,
+    final_answer: str,
+    route: str,
+    tool_calls: list[dict] | None = None,
+    model: str | None = None,
+) -> dict:
+    from apps.lang.memory.agent import MemoryAgent
+
+    return MemoryAgent().process_interaction(
+        user_key=user_key,
+        session_key=session_key,
+        user_input=user_input,
+        final_answer=final_answer,
+        route=route,
+        tool_calls=tool_calls or [],
+        model=model,
+    )
+
+
+def enqueue_memory_postprocess(**kwargs) -> str:
+    try:
+        from django_q.tasks import async_task
+
+        task_id = async_task("apps.lang.tasks.run_memory_postprocess", **kwargs)
+        return f"django_q:{task_id}"
+    except Exception as exc:
+        logger.warning("[Lang Tasks] Fallback para thread local no postprocess de memória: %s", exc)
+
+        thread = Thread(
+            target=run_memory_postprocess,
+            kwargs=kwargs,
+            daemon=True,
+            name="lang-memory-postprocess",
+        )
+        thread.start()
+        return "thread:local"
 
 def _build_block_digest(today):
     from apps.block.models import BlockProcessing
@@ -41,13 +77,12 @@ def _build_block_digest(today):
 
 
 def send_daily_summary(notify: bool = True) -> dict:
-    """
-    Gera e envia o "Bom dia" operacional no grupo do WhatsApp.
-    """
-    logger.info("[Bot Tasks] Iniciando envio do Bom Dia Operacional...")
+    from django.conf import settings
+    from django.utils import timezone
+    logger.info("[Lang Tasks] Iniciando envio do Bom Dia Operacional...")
 
-    from apps.bot.queries import BotQueryService
-    from apps.bot.services import BotService
+    from apps.lang.bot_queries import BotQueryService
+    from apps.lang.whatsapp_service import LangWhatsappService
 
     queries = BotQueryService()
     saidas = queries.saidas_hoje()
@@ -80,11 +115,11 @@ def send_daily_summary(notify: bool = True) -> dict:
     allowed_group = getattr(settings, "BOT_ALLOWED_GROUP", "")
 
     if notify and allowed_group:
-        bot = BotService()
-        bot._reply_text(allowed_group, msg)
-        logger.info("[Bot Tasks] Bom dia enviado para o grupo: %s", allowed_group)
+        whatsapp = LangWhatsappService()
+        whatsapp._send_text(reply_to=allowed_group, text=msg)
+        logger.info("[Lang Tasks] Bom dia enviado para o grupo: %s", allowed_group)
     elif notify:
-        logger.warning("[Bot Tasks] BOT_ALLOWED_GROUP nao esta configurado. Nao foi possivel enviar o Bom Dia.")
+        logger.warning("[Lang Tasks] BOT_ALLOWED_GROUP nao esta configurado. Nao foi possivel enviar o Bom Dia.")
 
     return {
         "status": "sucesso",
@@ -95,23 +130,3 @@ def send_daily_summary(notify: bool = True) -> dict:
         "erros_block_count": len(block_digest["erros"]),
         "notified_group": allowed_group if notify else None,
     }
-
-
-def setup_daily_summary_schedule() -> None:
-    """
-    Configura o agendamento no Django-Q para rodar o "Bom dia" diariamente.
-    """
-    try:
-        from django_q.models import Schedule
-
-        Schedule.objects.update_or_create(
-            name="Bom Dia Operacional do Bot",
-            defaults={
-                "func": "apps.bot.tasks.send_daily_summary",
-                "schedule_type": Schedule.DAILY,
-                "repeats": -1,
-            },
-        )
-        logger.info("[Bot Tasks] Schedule do Bom Dia configurado com sucesso (diario). Ajuste a hora no painel.")
-    except Exception as exc:
-        logger.exception("[Bot Tasks] Erro ao configurar agenda do Bom Dia: %s", exc)

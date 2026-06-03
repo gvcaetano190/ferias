@@ -8,7 +8,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options) -> None:
         try:
-            from apps.lang.langgraph_app import lang_graph
+            from apps.lang.graph.app import lang_graph
         except ImportError as exc:
             raise CommandError(str(exc)) from exc
 

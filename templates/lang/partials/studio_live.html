@@ -1,0 +1,477 @@
+<div id="studio-live" data-live-url="{% url 'lang:studio_live' %}{% if live_querystring %}?{{ live_querystring }}{% endif %}" class="space-y-6">
+  <div class="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+    <article class="overflow-hidden rounded-[32px] border border-white/70 bg-slate-950 text-white shadow-soft">
+      <div
+        class="bg-[radial-gradient(circle_at_top_left,_rgba(125,211,252,0.25),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(14,165,233,0.22),_transparent_32%),linear-gradient(135deg,_#020617_0%,_#0f172a_58%,_#111827_100%)] px-6 py-7 lg:px-8">
+        <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div class="max-w-3xl">
+            <p class="text-xs font-semibold uppercase tracking-[0.34em] text-cyan-200/80">Agent Control Studio</p>
+            <h2 class="mt-3 text-3xl font-black tracking-tight text-white lg:text-4xl">Centro operacional do Lang para
+              enxergar fila, contexto e decisões</h2>
+            <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-300">
+              Esta primeira versão já mostra a operação real do agente usando logs, memória, confirmações pendentes e
+              uso das tools.
+              A próxima etapa é ligar a fila persistente e a timeline completa de execução por mensagem.
+            </p>
+          </div>
+          <div class="grid gap-3 rounded-[24px] border border-white/10 bg-white/5 p-4 backdrop-blur sm:grid-cols-2">
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.28em] text-cyan-200/70">Agora</p>
+              <p class="mt-2 text-2xl font-black">{{ generated_at|date:"H:i" }}</p>
+              <p class="text-xs text-slate-400">{{ generated_at|date:"d/m/Y" }}</p>
+            </div>
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.28em] text-cyan-200/70">Auto refresh</p>
+              <p class="mt-2 text-sm font-semibold text-white">Atualiza sem F5</p>
+              <p class="mt-1 text-xs leading-6 text-slate-400">Polling leve a cada 4 segundos para mostrar fila,
+                execução e inbox quase em tempo real.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+      {% for item in operations_health %}
+      <article class="rounded-[28px] border border-white/70 bg-white/85 p-5 shadow-soft backdrop-blur">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.28em] text-brand-500">{{ item.label }}</p>
+            <h3 class="mt-2 text-xl font-black text-slate-900">{{ item.value }}</h3>
+          </div>
+          {% if item.status == "healthy" %}
+          <span
+            class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">ativo</span>
+          {% else %}
+          <span
+            class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">planejado</span>
+          {% endif %}
+        </div>
+        <p class="mt-3 text-sm leading-6 text-slate-600">{{ item.description }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    {% for card in summary_cards %}
+    <article class="rounded-[28px] border border-white/70 bg-white/85 p-5 shadow-soft backdrop-blur">
+      <p class="text-xs font-semibold uppercase tracking-[0.28em] text-brand-500">{{ card.label }}</p>
+      <div class="mt-4 flex items-end justify-between gap-3">
+        <h3 class="text-4xl font-black tracking-tight text-slate-900">{{ card.value }}</h3>
+        {% if card.tone == "brand" %}
+        <span
+          class="rounded-full bg-brand-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-700">live</span>
+        {% elif card.tone == "amber" %}
+        <span
+          class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">atenção</span>
+        {% elif card.tone == "mint" %}
+        <span
+          class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">memória</span>
+        {% else %}
+        <span
+          class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-700">base</span>
+        {% endif %}
+      </div>
+      <p class="mt-3 text-sm leading-6 text-slate-500">{{ card.hint }}</p>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
+    <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
+      <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Queue snapshot</p>
+      <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Leitura rápida da fila do Studio</h3>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        {% for item in queue_snapshot %}
+        <div class="rounded-[22px] bg-slate-50 px-4 py-4">
+          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">{{ item.label }}</p>
+          <p class="mt-2 text-3xl font-black text-slate-900">{{ item.count }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
+      <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Execution spine</p>
+      <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Base persistente da execução</h3>
+      <div class="mt-5 grid gap-3 sm:grid-cols-3">
+        <div class="rounded-[22px] bg-slate-50 px-4 py-4">
+          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Runs totais</p>
+          <p class="mt-2 text-3xl font-black text-slate-900">{{ execution_overview.total_runs }}</p>
+        </div>
+        <div class="rounded-[22px] bg-emerald-50 px-4 py-4">
+          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-600">Concluídos</p>
+          <p class="mt-2 text-3xl font-black text-slate-900">{{ execution_overview.completed_runs }}</p>
+        </div>
+        <div class="rounded-[22px] bg-rose-50 px-4 py-4">
+          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-rose-600">Falhas</p>
+          <p class="mt-2 text-3xl font-black text-slate-900">{{ execution_overview.failed_runs }}</p>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+    <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Inbox operacional</p>
+          <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Mensagens recentes e status do agente</h3>
+        </div>
+        <div
+          class="rounded-2xl bg-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+          atualização automática
+        </div>
+      </div>
+
+      <div class="mt-6 space-y-4" data-studio-interactive-zone>
+        <form id="studio-filters" method="get" action="{% url 'lang:studio_live' %}"
+          class="grid gap-3 rounded-[22px] border border-slate-200 bg-white p-4 lg:grid-cols-[1fr_1fr_1fr_1.2fr_auto]">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Status</label>
+            <select name="status"
+              class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              {% for value,label in status_filters %}
+              <option value="{{ value }}" {% if active_filters.status == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Rota</label>
+            <select name="route"
+              class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              <option value="">Todas</option>
+              {% for route in route_filters %}
+              <option value="{{ route }}" {% if active_filters.route == route %}selected{% endif %}>{{ route }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Tool</label>
+            <select name="tool"
+              class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              <option value="">Todas</option>
+              {% for tool in tool_filters %}
+              <option value="{{ tool }}" {% if active_filters.tool == tool %}selected{% endif %}>{{ tool }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Busca</label>
+            <input name="q" value="{{ active_filters.q }}" placeholder="texto, usuário, erro..."
+              class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 placeholder-slate-400">
+          </div>
+          <div class="flex items-end gap-2">
+            <button
+              class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+              type="button" hx-get="{% url 'lang:studio_live' %}" hx-target="#studio-live" hx-swap="outerHTML"
+              hx-include="#studio-filters">Filtrar</button>
+            <button type="button"
+              class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              hx-get="{% url 'lang:studio_live' %}" hx-target="#studio-live" hx-swap="outerHTML">Limpar</button>
+          </div>
+        </form>
+
+        {% for item in recent_messages %}
+        <a href="{% url 'lang:studio_message_details' item.id %}"
+          class="block rounded-[24px] border border-slate-200/80 bg-slate-50/85 p-4 transition hover:-translate-y-0.5 hover:bg-white hover:shadow-sm">
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white">{{ item.route_name }}</span>
+                {% if item.status == "WAITING_CONFIRMATION" %}
+                <span
+                  class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">aguardando</span>
+                {% elif item.status == "PENDING" or item.status == "PROCESSING" %}
+                <span
+                  class="rounded-full bg-blue-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700">na
+                  fila</span>
+                {% elif item.status == "FAILED" or item.status == "IGNORED" %}
+                <span
+                  class="rounded-full bg-rose-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-rose-700">falhou/ignorado</span>
+                {% else %}
+                <span
+                  class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">concluído</span>
+                {% endif %}
+                <span class="text-xs font-medium text-slate-400">{{ item.created_at|date:"d/m H:i" }}</span>
+                {% if item.duration_label != "-" %}
+                <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold
+                    {% if item.duration_tone == 'emerald' %}bg-emerald-50 text-emerald-700
+                    {% elif item.duration_tone == 'amber' %}bg-amber-50 text-amber-700
+                    {% else %}bg-rose-50 text-rose-700{% endif %}">
+                  ⏱ {{ item.duration_label }}
+                </span>
+                {% endif %}
+                {% if item.tokens_used %}
+                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                  ⚡ {{ item.tokens_used }} tokens
+                </span>
+                {% endif %}
+                {% if item.tokens_per_sec %}
+                <span class="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-600">
+                  🚀 {{ item.tokens_per_sec }}
+                </span>
+                {% endif %}
+                {% if item.error_kind.label %}
+                <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold
+                    {% if item.error_kind.tone == 'amber' %}bg-amber-50 text-amber-700
+                    {% elif item.error_kind.tone == 'blue' %}bg-blue-50 text-blue-700
+                    {% else %}bg-rose-50 text-rose-700{% endif %}">
+                  erro {{ item.error_kind.label }}
+                </span>
+                {% endif %}
+              </div>
+              <p class="mt-3 text-sm font-semibold text-slate-900">{{ item.input_text }}</p>
+              <p class="mt-2 text-sm leading-6 text-slate-600 break-words whitespace-pre-wrap overflow-hidden">{{ item.final_answer|default:"Sem resposta registrada." }}</p>
+            </div>
+            <div class="grid min-w-[220px] gap-2 rounded-[20px] bg-white p-3 text-sm text-slate-600 shadow-sm">
+              <p><span class="font-semibold text-slate-900">Usuário:</span> {{ item.sender_name|default:item.user_key }}</p>
+              <p><span class="font-semibold text-slate-900">Tools:</span> {{ item.tool_names|join:", "|default:"chat direto" }}</p>
+              {% if item.can_retry or item.can_cancel %}
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                {% if item.can_retry %}retry disponível{% endif %}
+                {% if item.can_retry and item.can_cancel %} · {% endif %}
+                {% if item.can_cancel %}cancelável{% endif %}
+              </p>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+        {% empty %}
+        <div
+          class="rounded-[24px] border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center text-sm text-slate-500">
+          Ainda não existem mensagens processadas pelo Lang para exibir aqui.
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <div class="grid gap-4">
+      <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
+        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Hot paths</p>
+        <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Rotas e tools mais acionadas</h3>
+        <div class="mt-5 grid gap-5">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Rotas</p>
+            <div class="mt-3 space-y-3">
+              {% for item in route_usage %}
+              <div>
+                <div class="flex items-center justify-between text-sm">
+                  <span class="font-semibold text-slate-800">{{ item.name }}</span>
+                  <span class="text-slate-500">{{ item.count }}</span>
+                </div>
+                <div class="mt-2 h-2 rounded-full bg-slate-100">
+                  <div class="h-2 rounded-full bg-gradient-to-r from-brand-500 to-cyan-400"
+                    style="width: {% widthratio item.count max_route_count 100 %}%; max-width: 100%;"></div>
+                </div>
+              </div>
+              {% empty %}
+              <p class="text-sm text-slate-500">Sem rotas registradas ainda.</p>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Tools</p>
+            <div class="mt-3 space-y-3">
+              {% for item in tool_usage %}
+              <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                <span class="font-semibold text-slate-800">{{ item.name }}</span>
+                <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm">{{ item.count }}</span>
+              </div>
+              {% empty %}
+              <p class="text-sm text-slate-500">Sem tools executadas ainda.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Estado conversacional</p>
+            <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Pendências de sessão</h3>
+            <p class="mt-2 text-sm leading-6 text-slate-500">
+              Estas pendências vêm do estado ativo da conversa. Elas podem existir mesmo quando a fila de mensagens está
+              zerada.
+            </p>
+          </div>
+          {% if pending_confirmations %}
+          <button type="button"
+            class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 whitespace-nowrap"
+            hx-post="{% url 'lang:studio_clear_sessions' %}" hx-target="#studio-live" hx-swap="outerHTML"
+            hx-confirm="Limpar todas as pendências de sessão?" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+            🗑 Limpar todas
+          </button>
+          {% endif %}
+        </div>
+        <div class="mt-5 space-y-3">
+          {% for item in pending_confirmations %}
+          <article class="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-semibold text-slate-900">{{ item.pending_tool }}</p>
+              <span class="text-xs font-medium text-amber-700">{{ item.updated_at|date:"d/m H:i" }}</span>
+            </div>
+            <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.prompt_text|default:"Sem prompt resumido." }}</p>
+            <p class="mt-2 text-xs uppercase tracking-[0.18em] text-slate-400">
+              {{ item.user_key }} · {{ item.session_key }} · {{ item.candidate_count }} candidato(s)
+            </p>
+          </article>
+          {% empty %}
+          <div
+            class="rounded-[22px] border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-500">
+            Nenhuma pendência de sessão no momento.
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+
+
+      <article class="rounded-[30px] border border-white/70 bg-white/88 p-6 shadow-soft backdrop-blur">
+        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-brand-500">Memory radar</p>
+        <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Distribuição das memórias ativas</h3>
+        <div class="mt-5 space-y-3">
+          {% for item in memory_breakdown %}
+          <div class="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+            <span class="font-semibold text-slate-800">{{ item.memory_type }}</span>
+            <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm">{{ item.total
+              }}</span>
+          </div>
+          {% empty %}
+          <div
+            class="rounded-[22px] border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-500">
+            Ainda não existem memórias persistidas.
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Guard: instala APENAS UMA VEZ — sobrevive a swaps outerHTML
+    if (window._studioPollingGuard) return;
+    window._studioPollingGuard = true;
+    window.studioPollingPaused = false;
+    window.studioFilterFocused = false;
+    window._studioPollingResumeTimer = null;
+    window._studioPollingRequestInFlight = false;
+    async function refreshStudioLive() {
+      if (window.studioPollingPaused || window.studioFilterFocused || window._studioPollingRequestInFlight) return;
+      var live = document.getElementById('studio-live');
+      if (!live) return;
+      var liveUrl = live.dataset.liveUrl;
+      if (!liveUrl) return;
+
+      window._studioPollingRequestInFlight = true;
+      try {
+        var response = await fetch(liveUrl, {
+          headers: {
+            'HX-Request': 'true'
+          },
+          credentials: 'same-origin'
+        });
+        if (!response.ok) return;
+        var html = await response.text();
+        if (window.studioPollingPaused || window.studioFilterFocused) return;
+
+        var template = document.createElement('template');
+        template.innerHTML = html.trim();
+        var nextLive = template.content.firstElementChild;
+        if (!nextLive) return;
+
+        live.replaceWith(nextLive);
+        if (window.htmx) {
+          htmx.process(nextLive);
+        }
+      } finally {
+        window._studioPollingRequestInFlight = false;
+      }
+    }
+    window._studioPollingInterval = window._studioPollingInterval || setInterval(function () {
+      refreshStudioLive();
+    }, 4000);
+
+    function pauseStudioPolling() {
+      if (window._studioPollingResumeTimer) {
+        clearTimeout(window._studioPollingResumeTimer);
+        window._studioPollingResumeTimer = null;
+      }
+      window.studioPollingPaused = true;
+    }
+
+    function resumeStudioPolling(delay) {
+      if (window._studioPollingResumeTimer) {
+        clearTimeout(window._studioPollingResumeTimer);
+      }
+      window._studioPollingResumeTimer = setTimeout(function () {
+        window.studioPollingPaused = false;
+        window._studioPollingResumeTimer = null;
+      }, delay || 0);
+    }
+
+    // Event delegation no document — nao depende de elementos especificos
+    document.addEventListener('mouseover', function (e) {
+      if (e.target.closest && e.target.closest('[data-studio-interactive-zone]')) {
+        pauseStudioPolling();
+      }
+    });
+
+    document.addEventListener('mouseout', function (e) {
+      if (!e.target.closest || !e.target.closest('[data-studio-interactive-zone]')) return;
+      var related = e.relatedTarget;
+      if (related && related.closest && related.closest('[data-studio-interactive-zone]')) return;
+      resumeStudioPolling(1200);
+    });
+
+    document.addEventListener('mousedown', function (e) {
+      var form = document.getElementById('studio-filters');
+      if (form && form.contains(e.target)) {
+        // Nao bloqueia cliques nos botoes Filtrar/Limpar
+        if (e.target.closest('button')) return;
+        window.studioFilterFocused = true;
+      }
+    });
+
+    document.addEventListener('focusin', function (e) {
+      var form = document.getElementById('studio-filters');
+      if (form && form.contains(e.target) && e.target.tagName !== 'BUTTON') {
+        window.studioFilterFocused = true;
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      var form = document.getElementById('studio-filters');
+      // Ao clicar em Filtrar ou Limpar, desbloqueia para o swap funcionar
+      if (e.target.closest && e.target.closest('button[hx-get], button[hx-post]')) {
+        window.studioPollingPaused = false;
+        window.studioFilterFocused = false;
+        return;
+      }
+      if (!form || !form.contains(e.target)) {
+        setTimeout(function () { window.studioFilterFocused = false; }, 2000);
+      }
+    });
+
+    // Segunda barreira: bloqueia APENAS swaps do polling automatico
+    // Permite swaps de acoes do usuario (Filtrar, Limpar, Limpar todas)
+    document.addEventListener('htmx:beforeSwap', function (evt) {
+      if (!evt.detail.target || evt.detail.target.id !== 'studio-live') return;
+      if (window.studioPollingPaused || window.studioFilterFocused) {
+        var triggerElt = evt.detail.requestConfig && evt.detail.requestConfig.elt;
+        if (triggerElt && triggerElt.id === 'studio-live') {
+          evt.detail.shouldSwap = false;
+        }
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      resumeStudioPolling();
+    });
+  })();
+</script>

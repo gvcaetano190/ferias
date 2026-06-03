@@ -1,128 +1,138 @@
-# Falta para o agente substituir o menu fixo do WhatsApp
+# O Que Ainda Falta Arrumar
 
-Este arquivo agora lista apenas o que realmente continua pendente no `apps/lang`. As tools principais, o roteamento inicial, a memória, o RAG híbrido e a base de confirmação por sessão já foram implantados.
+Este arquivo registra os pontos que ainda precisam ser resolvidos no projeto.
 
-## O que já está pronto
+A ideia aqui nao e listar sonhos ou ideias futuras. E deixar claro o que ainda esta pendente de ajuste para o sistema ficar mais consistente, mais modular e mais facil de manter.
 
-- `ToolRegistry` com tools reais organizadas em `apps/lang/tools/`.
-- `listar_capacidades` usando metadados reais e agrupamento dinâmico.
-- tools de férias:
-  - `listar_saidas_ferias`
-  - `listar_retornos_ferias`
-  - `listar_ausentes_ferias`
-  - `resumir_ferias_periodo`
-- tools operacionais e de consulta:
-  - `prever_acoes_block`
-  - `consultar_ultima_sincronizacao`
-  - `listar_fila_final_block`
-  - `listar_agenda_tasks`
-  - `consultar_logs_block`
-  - `gerar_dashboard_ferias`
-  - `consultar_docusign_termo`
-  - `consultar_alertas_kanbanize`
-- tools de ação com confirmação por sessão:
-  - `sincronizar_planilha`
-  - `executar_verificacao_operacional`
-  - `executar_fila_final_block`
-  - `alterar_status_totvs`
-  - `registrar_chegada_kanbanize`
-  - `adiar_alerta_kanbanize`
-- `IntentRouter`, `ModelRouter` e LangGraph roteando para `capabilities`, `ferias`, `docs`, `memory`, `tool`, `chat` e rotas de pessoa.
-- `MemoryAgent`, `MemoryExtractor`, `MemoryPolicy` e persistência de memória.
-- RAG híbrido com vetor denso, vetor esparso e `RRF`.
-- testes automatizados cobrindo capacidades, filtros de férias e confirmação por sessão.
+## 1. Regras antigas do `apps/block` ainda precisam ser fechadas
 
-## Agent Control Studio
+Hoje a arquitetura do `block` esta melhor desacoplada, mas ainda existem cenarios antigos de regra de negocio que precisam ser estabilizados.
+
+Pontos que ainda merecem ajuste:
+
+- sincronizacao de status `NP` e `NB` entre planilha, banco local e check operacional
+- consistencia da pre-lista depois que o check operacional ja sincronizou o status real
+- comportamento de VPN quando o usuario esta ou nao esta no grupo real
+- regra de notificacao de divergencia versus notificacao de status final
+- consolidacao do comportamento esperado entre `preview`, `check operacional` e `execucao final`
+
+Sinais concretos:
+
+- alguns testes antigos de [apps/block/tests/test_block_business_rules.py](/Users/gabriel.caetano/Documents/ferias/apps/block/tests/test_block_business_rules.py) ainda falham nesse grupo de cenarios
+- isso nao indica quebra da nova arquitetura; indica regra de negocio antiga ainda sensivel
+
+## 2. O `apps/lang` ainda tem wrappers legados na raiz
+
+O modulo `lang` ja foi reorganizado e hoje os pacotes oficiais sao:
+
+- `apps.lang.graph`
+- `apps.lang.memory`
+- `apps.lang.rag`
+- `apps.lang.routing`
+
+Mas ainda existem wrappers na raiz por compatibilidade:
+
+- `apps.lang.intent_router`
+- `apps.lang.knowledge_base`
+- `apps.lang.memory_agent`
+- `apps.lang.memory_extractor`
+- `apps.lang.memory_policy`
+- `apps.lang.memory_service`
+- `apps.lang.model_router`
+- `apps.lang.rag_agent`
+- `apps.lang.langgraph_app`
+- `apps.lang.langgraph_nodes`
+- `apps.lang.langgraph_service`
+- `apps.lang.langgraph_state`
+
+O que falta:
+
+- remover aos poucos dependencias externas nesses wrappers
+- manter esses arquivos pequenos e sem regra propria
+- no momento certo, eliminar os wrappers que nao forem mais usados
+
+## 3. Ainda faltam portas/interfaces em outras integracoes
+
+Ja foi iniciado o desacoplamento em pontos importantes, especialmente no `block`.
+
+Ainda falta levar essa mesma ideia para outras partes:
+
+- notificacoes em fluxos fora do `block` e `sync`
+- writeback e leitura de planilha em pontos laterais
+- TOTVS em fluxos secundarios
+- AD em outros casos de uso operacionais
 
 Objetivo:
 
-- transformar o agente em uma operação visível, observável e auditável
-- controlar fila para um grupo único sem concorrência confusa
-- enxergar cada mensagem, cada execução, cada erro e cada confirmação pendente
+- fazer a regra de negocio depender de contratos pequenos
+- deixar adapters concretos responsaveis pela implementacao externa
 
-Componentes recomendados:
+## 4. Alguns services continuam grandes demais
 
-| Componente | Função |
-| --- | --- |
-| `LangInboundMessage` | Fila de entrada com status `PENDING`, `PROCESSING`, `WAITING_CONFIRMATION`, `DONE`, `FAILED`, `IGNORED`. Implantado. |
-| `LangExecutionRun` | Uma execução do agente por mensagem, com duração, rota, tool e resultado final. Implantado. |
-| `LangExecutionStep` | Timeline do fluxo: retomada, roteamento, tool, memória, resposta, erro. Implantado na base persistente. |
-| `LangToolAudit` | Auditoria dedicada para ações críticas. Implantado. |
-| `LangStudioService` | Fachada para inbox, métricas, retry, cancelamento e observabilidade. |
-| `LangStudioRuntimeService` | Fachada operacional para enfileirar mensagem, abrir run, registrar steps e concluir/falhar. Implantado. |
+Mesmo depois da melhora estrutural, ainda existem services que concentram responsabilidades demais.
 
-Painel inicial:
+Principais candidatos:
 
-- inbox com mensagens pendentes, em processamento, concluídas e com falha
-- contador de fila e throughput
-- última resposta gerada por mensagem
-- rota e tool usadas
-- duração total
-- confirmação pendente por sessão
-- falha técnica resumida
-- saúde das integrações principais
+- [apps/block/business_service.py](/Users/gabriel.caetano/Documents/ferias/apps/block/business_service.py)
+- [apps/shared/services/sync.py](/Users/gabriel.caetano/Documents/ferias/apps/shared/services/sync.py)
+- partes de [apps/lang/services.py](/Users/gabriel.caetano/Documents/ferias/apps/lang/services.py)
 
-O que já existe hoje:
+O que falta:
 
-- rota web `/lang/studio/`
-- navegação no layout principal
-- página inicial do Studio
-- métricas sobre logs, memória, chunks, confirmações e fila
-- models persistentes da fila e execução
-- admin para inspeção operacional
+- quebrar por caso de uso
+- separar melhor orquestracao, decisao e adaptacao externa
+- deixar testes mais focados por fluxo
 
-O que ainda falta nesta frente:
+## 5. O `apps/shared` ainda precisa de fronteira melhor
 
-- ligar o `LangGraphService` de forma automática ao `LangStudioRuntimeService`
-- popular `LangExecutionStep` em tempo real durante o fluxo do agente
-- criar retry/cancelamento no painel
-- mostrar detalhes de cada run e audit trail no front
+Hoje o `shared` esta util, mas ainda corre o risco de virar uma pasta onde tudo cabe.
 
-## Pendências estruturais depois do Studio
+O que falta:
 
-### Política e segurança
+- separar melhor contratos, utilitarios, integracoes compartilhadas e casos de uso transversais
+- evitar colocar regra de dominio ali so porque ela serve para mais de um app
 
-- criar `tool_policy.py` para centralizar:
-  - permissão por canal/remetente
-  - risco por tool
-  - confirmação obrigatória
-  - regras de execução
-- criar auditoria operacional separada de `LangConversationLog`
-- impedir execução de tools críticas fora de sessões/autores permitidos
+## 6. A documentacao ainda precisa acompanhar as regras finais do `block`
 
-### Observabilidade e robustez
+A documentacao estrutural ja melhorou bastante, mas a parte operacional do `block` ainda precisa refletir melhor o comportamento final esperado.
 
-- criar `tool_health_service.py` para validar TOTVS, DocuSign, LM Studio, dashboard local e Kanbanize antes da execução
-- criar `response_artifacts.py` para padronizar retorno de texto, imagem, arquivo e confirmação
-- criar `tool_timeout_guard` e fallbacks mais consistentes
+Principalmente:
 
-### Crescimento do RAG
+- quando o sistema deve sincronizar status sem executar fila final
+- quando deve ignorar
+- quando deve notificar
+- como `NP`, `NB`, `LIBERADO` e `BLOQUEADO` devem se comportar em cada etapa
 
-- criar pipeline oficial de ingestão documental
-- permitir upload de documentação no sistema
-- persistir documento bruto, chunks e reprocessamento de forma rastreável
-- preparar base para embeddings locais mais fortes ou backend vetorial futuro
+## 7. Falta fechar uma bateria de validacao final mais ampla
 
-### WhatsApp por último
+Hoje temos boa validacao localizada, mas ainda falta uma rodada de garantia mais ampla para deixar o projeto realmente redondo.
 
-- criar `LangWhatsappService`
-- plugar `apps/bot/views.py` no `LangGraphService`
-- remover `MENSAGEM_AJUDA` fixa
-- reduzir ou aposentar o `BotService` antigo
+O ideal e fechar:
 
-## Ordem recomendada
+- testes do `block` 100% verdes
+- testes de sync com API e fallback legado
+- testes de integracao de notificacao
+- testes de boundary arquitetural em outros modulos alem do `lang`
 
-1. Implementar `Agent Control Studio`.
-2. Criar `tool_policy.py` e auditoria operacional.
-3. Criar `tool_health_service.py` e padronização de artifacts.
-4. Implantar pipeline de ingestão documental para o RAG.
-5. Plugar WhatsApp no `lang`.
+## Prioridade recomendada
 
-## Definição de pronto para substituir o menu fixo
+Se eu fosse seguir daqui, eu faria nesta ordem:
 
-O WhatsApp pode abandonar o menu fixo quando:
+1. fechar as regras antigas do `apps/block`
+2. estabilizar `NP/NB/VPN/notificacoes` no fluxo operacional
+3. extrair mais portas/interfaces nas integracoes restantes
+4. quebrar services grandes em casos de uso menores
+5. reduzir wrappers finais do `apps/lang`
 
-- o webhook chamar o `lang` como app principal
-- as actions críticas respeitarem política, permissão e auditoria
-- o `Agent Control Studio` permitir acompanhar fila e execuções
-- o fallback de ajuda vier de `listar_capacidades`, não de texto fixo
+## Resumo curto
+
+Hoje o projeto ja esta bem melhor estruturado do que antes.
+
+O que falta agora nao e mais “organizar pasta”.
+
+O que falta e:
+
+- fechar regras antigas sensiveis
+- terminar o desacoplamento das integracoes
+- reduzir complexidade dos services grandes
+- deixar a documentacao espelhando exatamente o comportamento real

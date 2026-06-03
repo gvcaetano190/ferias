@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings
 from django.utils import timezone
 
 from apps.notifications.models import (
@@ -21,7 +22,11 @@ class NotificationService:
             return EvolutionWhatsAppProvider(
                 endpoint_url=config.endpoint_url,
                 api_key=config.api_key,
-                timeout_seconds=config.timeout_seconds,
+                timeout_seconds=max(
+                    int(config.timeout_seconds or 0),
+                    int(getattr(settings, "LANG_WHATSAPP_SEND_TIMEOUT_SECONDS", 60)),
+                ),
+                presence_timeout_seconds=int(getattr(settings, "LANG_WHATSAPP_PRESENCE_TIMEOUT_SECONDS", 3)),
             )
         raise ValueError(f"Provider nao suportado: {config.provider_type}")
 

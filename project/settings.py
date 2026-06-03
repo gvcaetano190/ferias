@@ -1,8 +1,21 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from project.env import load_env_file
+
+import warnings
+try:
+    from langchain_core._api.deprecation import LangChainPendingDeprecationWarning
+    warnings.filterwarnings("ignore", category=LangChainPendingDeprecationWarning)
+except ImportError:
+    pass
+
+# O projeto usa views/ORM sincronos sobre SQLite. Em alguns fluxos locais com
+# Playwright/LangGraph pode existir um loop async ativo no processo do servidor,
+# e o Django bloquearia acesso normal a sessao/auth sem esta permissao.
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,7 +54,6 @@ INSTALLED_APPS = [
     "apps.passwords.apps.PasswordsConfig",
     "apps.dashboard.apps.DashboardConfig",
     "apps.reports.apps.ReportsConfig",
-    "apps.bot.apps.BotConfig",
     "apps.lang.apps.LangConfig",
     "apps.totvs.apps.TotvsConfig",
     "apps.kanbanize.apps.KanbanizeConfig",
@@ -113,6 +125,9 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(env("DJANGO_DATA_UPLOAD_MAX_MEMORY_SIZE", str(10 * 1024 * 1024)))
+FILE_UPLOAD_MAX_MEMORY_SIZE = int(env("DJANGO_FILE_UPLOAD_MAX_MEMORY_SIZE", str(10 * 1024 * 1024)))
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard:home"
 LOGOUT_REDIRECT_URL = "login"
@@ -162,11 +177,31 @@ DASHBOARD_SCREENSHOT_BASE_URL = env(
 # JID do grupo autorizado. Só mensagens desse grupo serão processadas.
 # Deixe vazio para aceitar de qualquer origem (não recomendado).
 BOT_ALLOWED_GROUP = env("BOT_ALLOWED_GROUP", "120363423378738083@g.us")
-LANG_WHATSAPP_ENABLED = env("LANG_WHATSAPP_ENABLED", "false").lower() == "true"
 LANG_WHATSAPP_USE_MODEL_ROUTER = env("LANG_WHATSAPP_USE_MODEL_ROUTER", "true").lower() == "true"
+LANG_WHATSAPP_FORCE_MODEL_ROUTER = env("LANG_WHATSAPP_FORCE_MODEL_ROUTER", "true").lower() == "true"
 LANG_WHATSAPP_USE_MEMORY_AGENT = env("LANG_WHATSAPP_USE_MEMORY_AGENT", "false").lower() == "true"
 LANG_WHATSAPP_SEND_PRESENCE = env("LANG_WHATSAPP_SEND_PRESENCE", "true").lower() == "true"
 LANG_WHATSAPP_PRESENCE_DELAY_MS = int(env("LANG_WHATSAPP_PRESENCE_DELAY_MS", "1500"))
+LANG_WHATSAPP_CLEAR_QUEUE_ON_START = env("LANG_WHATSAPP_CLEAR_QUEUE_ON_START", "false").lower() == "true"
+LANG_WHATSAPP_SEND_TIMEOUT_SECONDS = int(env("LANG_WHATSAPP_SEND_TIMEOUT_SECONDS", "60"))
+LANG_WHATSAPP_SEND_ATTEMPTS = int(env("LANG_WHATSAPP_SEND_ATTEMPTS", "2"))
+LANG_WHATSAPP_SEND_RETRY_DELAY_SECONDS = float(env("LANG_WHATSAPP_SEND_RETRY_DELAY_SECONDS", "1.0"))
+LANG_WHATSAPP_STALE_PROCESSING_SECONDS = int(env("LANG_WHATSAPP_STALE_PROCESSING_SECONDS", "600"))
+LANG_WHATSAPP_PRESENCE_TIMEOUT_SECONDS = int(env("LANG_WHATSAPP_PRESENCE_TIMEOUT_SECONDS", "3"))
+
+# ── DocuSign / Auth interativo ───────────────────────────────────────────────
+DOCUSIGN_HOME_URL = env("DOCUSIGN_HOME_URL", "https://apps.docusign.com/send/home")
+DOCUSIGN_STATE_FILE = BASE_DIR / env("DOCUSIGN_STATE_FILE", "data/docusign/state.json")
+DOCUSIGN_BROWSER_PROFILE_DIR = BASE_DIR / env("DOCUSIGN_BROWSER_PROFILE_DIR", "data/docusign/browser_profile")
+DOCUSIGN_HEADLESS = env("DOCUSIGN_HEADLESS", "false").lower() == "true"
+DOCUSIGN_DOWNLOAD_DIR = BASE_DIR / env("DOCUSIGN_DOWNLOAD_DIR", "data/docusign/downloads")
+DOCUSIGN_SEARCH_PREFIXES = tuple(
+    item.strip().lower()
+    for item in env("DOCUSIGN_SEARCH_PREFIXES", "printi").split(",")
+    if item.strip()
+)
+DOCUSIGN_AUTH_BASE_URL = env("DOCUSIGN_AUTH_BASE_URL", DASHBOARD_SCREENSHOT_BASE_URL)
+DOCUSIGN_AUTH_SIGNING_SALT = env("DOCUSIGN_AUTH_SIGNING_SALT", "docusign-auth")
 
 # ── Lang / LM Studio ──────────────────────────────────────────────────────────
 LMSTUDIO_BASE_URL = env("LMSTUDIO_BASE_URL", "http://127.0.0.1:1234/v1")
@@ -174,6 +209,9 @@ LMSTUDIO_MODEL = env("LMSTUDIO_MODEL", "qwen/qwen3.5-9b")
 LMSTUDIO_EMBEDDING_MODEL = env("LMSTUDIO_EMBEDDING_MODEL", LMSTUDIO_MODEL)
 LMSTUDIO_API_KEY = env("LMSTUDIO_API_KEY", "lm-studio")
 LMSTUDIO_TIMEOUT_SECONDS = int(env("LMSTUDIO_TIMEOUT_SECONDS", "120"))
+LANGGRAPH_SQLITE_CHECKPOINT_ENABLED = env("LANGGRAPH_SQLITE_CHECKPOINT_ENABLED", "false").lower() == "true"
+LMSTUDIO_ENABLE_THINKING = env("LMSTUDIO_ENABLE_THINKING", "true").lower() == "true"
+LMSTUDIO_REASONING_EFFORT = env("LMSTUDIO_REASONING_EFFORT", "medium")
 LANG_DEFAULT_PROFILE = env("LANG_DEFAULT_PROFILE", "normal")
 TOTVS_USERNAME = env("TOTVS_USERNAME", "")
 TOTVS_PASSWORD = env("TOTVS_PASSWORD", "")

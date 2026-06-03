@@ -1,47 +1,116 @@
 # Estrutura do Projeto
 
-Este projeto é organizado para crescer por módulos de domínio. A raiz deve ficar pequena e previsível; scripts operacionais, notas de planejamento e credenciais locais ficam em pastas próprias.
+Este projeto foi organizado para crescer por dominio e nao por tipo de arquivo solto.
 
-## Raiz
+## Leitura Rapida da Raiz
 
-- `manage.py`: entrada padrão do Django.
-- `README.md`: instruções rápidas e comandos principais.
-- `requirements.txt`: dependências de runtime.
-- `requirements-langgraph-dev.txt`: dependências extras para LangGraph Studio/dev.
-- `langgraph.json`: configuração esperada pelo LangGraph CLI/Studio.
-- `conftest.py`: bootstrap do Django para pytest.
-- `.env.example`: exemplo de configuração.
+- `manage.py`: entrada padrao do Django
+- `README.md`: onboarding curto
+- `requirements.txt`: dependencias de runtime
+- `requirements-langgraph-dev.txt`: extras para desenvolvimento do app Lang
+- `langgraph.json`: configuracao do Studio/CLI do LangGraph
+- `.env.example`: configuracao de referencia
+- `docs/`: documentacao tecnica e operacional
+- `data/`: banco local, cache, downloads e logs de runtime
 
 ## Pastas Principais
 
-- `apps/`: apps Django de domínio.
-- `apps/lang/`: orquestração de linguagem natural com LangGraph.
-- `integrations/`: clientes de APIs externas.
-- `scripts/server/`: scripts para subir servidor local/homolog.
-- `scripts/windows/`: painel desktop, build e automação Windows.
-- `scripts/manual/`: utilitários manuais pontuais.
-- `docs/`: documentação técnica.
-- `docs/planning/`: planos, resumos e notas históricas.
-- `config/credentials/`: credenciais locais ignoradas pelo Git.
-- `data/`: banco local, downloads, logs e base de conhecimento gerada.
+### `apps/`
 
-## Convenções
+Contem os modulos de dominio e aplicacao.
 
-- Novo módulo de negócio deve nascer em `apps/<dominio>/`.
-- Nova integração HTTP deve ficar em `integrations/<servico>/`.
-- Script de operação recorrente deve ficar em `scripts/server` ou `scripts/windows`.
-- Script pontual de consulta/manutenção deve ficar em `scripts/manual`.
-- Documento estável vai em `docs/`; plano ou rascunho vai em `docs/planning/`.
-- Credencial local nunca deve ficar versionada; use `config/credentials/` e variáveis no `.env`.
+Exemplos:
 
-## Comandos Atualizados
+- `apps/sync`
+- `apps/block`
+- `apps/totvs`
+- `apps/people`
+- `apps/notifications`
+- `apps/lang`
 
-```bash
-python scripts/server/run_server.py
-./scripts/server/start_server.sh
-./scripts/server/start_homolog_web.sh
-scripts\windows\setup_windows.bat
-scripts\windows\start_server.bat
-scripts\windows\start_control_panel.bat
-scripts\windows\build_control_panel.bat
+### `apps/shared/`
+
+Contem componentes compartilhados entre dominios quando eles nao pertencem claramente a um app especifico.
+
+Hoje abriga principalmente:
+
+- repositories compartilhados
+- services compartilhados
+- componentes de planilha reutilizaveis
+
+Regra pratica:
+
+`shared` so deve receber algo que realmente seja transversal. Se a regra pertence a um dominio, ela deve voltar para o app do dominio.
+
+### `integrations/`
+
+Contem adapters e clientes de infraestrutura externa.
+
+Exemplos:
+
+- `integrations/totvs/client.py`
+- `integrations/ad/executor.py`
+- `integrations/lmstudio/client.py`
+
+Esses arquivos devem ter pouca ou nenhuma regra de negocio.
+
+### `scripts/`
+
+Automacao operacional fora do ciclo normal do Django web:
+
+- `scripts/server/`: subir web, homolog e utilitarios de servidor
+- `scripts/windows/`: painel desktop e suporte local no Windows
+- `scripts/manual/`: comandos pontuais de manutencao
+
+### `docs/`
+
+Documentacao estavel do sistema.
+
+Arquivos mais importantes:
+
+- `docs/ARQUITETURA_SISTEMA.md`
+- `docs/ARQUITETURA_LANG.md`
+- `docs/ESTRUTURA_PROJETO.md`
+- `docs/planning/PROCESSO_APLICACAO.md`
+
+## Convencoes Arquiteturais
+
+### Dentro de um app
+
+O desenho esperado e:
+
+```text
+views / urls / admin / commands / tasks
+        ↓
+services
+        ↓
+repositories
+        ↓
+models
 ```
+
+### Integracoes externas
+
+Sempre que possivel:
+
+```text
+service do dominio
+        ↓
+adapter ou client em integrations/
+```
+
+### Novos modulos
+
+- dominio novo: `apps/<dominio>/`
+- integracao nova: `integrations/<servico>/`
+- parser/adapter compartilhado: `apps/shared/`
+- script operacional: `scripts/server/` ou `scripts/manual/`
+
+## Direcao Atual do Projeto
+
+As ultimas mudancas importantes caminham para:
+
+- services menores e mais composiveis
+- components reutilizaveis para planilha
+- injecao de dependencias em servicos criticos
+- documentacao clara para onboarding

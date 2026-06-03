@@ -55,12 +55,6 @@ class SpreadsheetSyncService:
         # NP = "Não Possui": definitivo, a pessoa não tem essa ferramenta.
         # Sobrescreve sempre, sem preservar histórico do AD.
         if imported_normalized == "NP":
-            authoritative_status = self._latest_authoritative_status(
-                collaborator_id=collaborator_id,
-                system_name=system_name,
-            )
-            if authoritative_status in self.AUTHORITATIVE_ACCESS_STATUSES:
-                return authoritative_status
             return "NP"
 
         # BLOQUEADO / LIBERADO: status explícito da planilha, aceita sempre.

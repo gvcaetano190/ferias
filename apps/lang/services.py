@@ -3,13 +3,33 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from apps.lang.intent_router import IntentRouter
-from apps.lang.knowledge_base import KnowledgeBase
-from apps.lang.memory_service import MemoryService
-from apps.lang.model_router import ModelRouter
+from apps.lang.memory.service import MemoryService
 from apps.lang.models import LangConversationLog, LangSessionState
 from apps.lang.prompts import build_system_prompt
-from apps.lang.rag_agent import RagAgent
+from apps.lang.rag.agent import RagAgent
+from apps.lang.rag.knowledge_base import KnowledgeBase
+from apps.lang.routing.model import ModelRouter
+from apps.lang.routing.router import IntentRouter
+from apps.lang.responders import (
+    format_action_result_answer,
+    format_agenda_tasks_answer,
+    format_aguardando_ativo_kanbanize_answer,
+    format_alertas_kanbanize_answer,
+    format_alterar_totvs_answer,
+    format_capabilities_answer,
+    format_dashboard_answer,
+    format_documento_answer,
+    format_docusign_answer,
+    format_entrega_envio_kanbanize_answer,
+    format_fila_final_block_answer,
+    format_logs_block_answer,
+    format_message_only_answer,
+    format_prever_acoes_block_answer,
+    format_resumo_ferias_answer,
+    format_status_entrega_envio_docusign_answer,
+    format_ultima_sincronizacao_answer,
+)
+from apps.lang.session_manager import LangSessionManager
 from apps.lang.tool_registry import ToolRegistry
 from apps.lang.tools import ToolContext
 from integrations.lmstudio.client import LMStudioClient, LMStudioClientError
@@ -24,15 +44,12 @@ class LangService:
         self.knowledge_base = KnowledgeBase()
         self.rag_agent = RagAgent(
             memory_service=self.memory_service,
-            knowledge_base=self.knowledge_base,
         )
         self.intent_router = IntentRouter(self.knowledge_base)
         self.tool_registry = ToolRegistry()
         self.model_router = ModelRouter(self.client)
+        self.session_manager = LangSessionManager()
 
-    def ask(self, text: str, *, system_prompt: str | None = None) -> str:
-        result = self.ask_with_metadata(text, system_prompt=system_prompt)
-        return result["text"]
 
     def ask_with_metadata(
         self,
@@ -49,7 +66,7 @@ class LangService:
         use_model_router: bool = True,
         use_memory_agent: bool = True,
     ) -> dict[str, Any]:
-        from apps.lang.langgraph_service import LangGraphService
+        from apps.lang.graph.service import LangGraphService
 
         return LangGraphService().ask_with_metadata(
             text,
@@ -96,21 +113,24 @@ class LangService:
             decision.route = "colaborador"
             decision.should_use_tool = True
             decision.tool_name = "consultar_colaborador"
-            decision.tool_arguments = decision.tool_arguments or {"term": text}
-            decision.tool_arguments.setdefault("term", text)
+            decision.tool_arguments = decision.tool_arguments or {}
+            if "term" not in decision.tool_arguments and "query" not in decision.tool_arguments:
+                decision.tool_arguments["term"] = text
             decision.reason = decision.reason or "Pergunta pede dados completos de colaborador."
         if decision.route not in {"tool", "ferias", "capabilities"} and "gestor" in normalized:
             decision.route = "gestor"
             decision.should_use_tool = True
             decision.tool_name = "consultar_gestor"
-            decision.tool_arguments = decision.tool_arguments or {"term": text}
-            decision.tool_arguments.setdefault("term", text)
+            decision.tool_arguments = decision.tool_arguments or {}
+            if "term" not in decision.tool_arguments and "query" not in decision.tool_arguments:
+                decision.tool_arguments["term"] = text
         if decision.route not in {"tool", "ferias", "capabilities"} and "totvs" in normalized:
             decision.route = "totvs"
             decision.should_use_tool = True
             decision.tool_name = "consultar_totvs"
-            decision.tool_arguments = decision.tool_arguments or {"term": text}
-            decision.tool_arguments.setdefault("term", text)
+            decision.tool_arguments = decision.tool_arguments or {}
+            if "term" not in decision.tool_arguments and "query" not in decision.tool_arguments:
+                decision.tool_arguments["term"] = text
         return decision
 
     def _build_clarification_message(self, normalized: str) -> str:
@@ -154,16 +174,10 @@ class LangService:
         session_key: str,
         subject_text: str,
     ) -> None:
-        LangSessionState.objects.update_or_create(
+        self.session_manager.store_pending_clarification(
             user_key=user_key,
             session_key=session_key,
-            is_active=True,
-            defaults={
-                "pending_tool": "clarify_intent",
-                "pending_arguments_json": {"subject_text": subject_text},
-                "pending_candidates_json": [],
-                "prompt_text": subject_text,
-            },
+            subject_text=subject_text,
         )
 
     def _build_direct_answer_result(
@@ -453,30 +467,35 @@ class LangService:
         model: str | None = None,
     ) -> dict[str, Any]:
         if not tool_result.get("success"):
-            text_response = tool_result.get("message") or "Nao consegui consultar ferias agora."
+            if tool_result.get("needs_confirmation"):
+                self._store_pending_confirmation(
+                    user_key=user_key,
+                    session_key=session_key,
+                    tool_name=tool_result.get("tool") or "consultar_ferias_colaborador",
+                    original_text=text,
+                    candidates=tool_result.get("candidates") or [],
+                )
+                candidates = tool_result.get("candidates") or []
+                lines = [tool_result.get("message") or "Confirme o colaborador:"]
+                for item in candidates:
+                    lines.append(f"- {item.get('nome')} | {item.get('email') or '-'} | {item.get('login_ad') or '-'}")
+                text_response = "\n".join(lines)
+            else:
+                text_response = tool_result.get("message") or "Nao consegui consultar ferias agora."
         else:
             tool_name = tool_result.get("tool") or ""
-            if tool_result.get("mode") == "month":
-                date_label = f"{int(tool_result.get('month') or 0):02d}/{tool_result.get('year') or '-'}"
-            else:
-                reference_date = tool_result.get("date")
-                date_label = reference_date.strftime("%d/%m/%Y") if hasattr(reference_date, "strftime") else str(reference_date or "-")
-            titles = {
-                "listar_saidas_ferias": "Saidas de ferias",
-                "listar_retornos_ferias": "Retornos de ferias",
-                "listar_ausentes_ferias": "Em ferias",
-            }
-            title = titles.get(tool_name, "Ferias")
-            items = tool_result.get("items") or []
-            if not items:
-                text_response = f"{title} em {date_label}: nenhum registro encontrado."
-            else:
-                lines = [f"{title} em {date_label} ({len(items)} pessoa(s)):"]
-                for item in items[:20]:
-                    lines.append(f"- {item.get('nome')} | {item.get('departamento') or '-'}")
-                if len(items) > 20:
-                    lines.append(f"... e mais {len(items) - 20} pessoa(s).")
-                text_response = "\n".join(lines)
+            if tool_name == "consultar_ferias_colaborador":
+                text_response = self._format_ferias_colaborador_answer(tool_result)
+                return self._build_tool_answer_result(
+                    text=text,
+                    tool_result=tool_result,
+                    final_answer=text_response,
+                    user_key=user_key,
+                    session_key=session_key,
+                    model=model,
+                    profile="ferias",
+                )
+            text_response = self._format_ferias_list_answer(tool_name, tool_result)
         return self._build_tool_answer_result(
             text=text,
             tool_result=tool_result,
@@ -486,6 +505,72 @@ class LangService:
             model=model,
             profile="ferias",
         )
+
+    def _format_ferias_colaborador_answer(self, tool_result: dict[str, Any]) -> str:
+        if not tool_result.get("success"):
+            return tool_result.get("message") or "Nao consegui consultar ferias desse colaborador."
+        ferias = tool_result.get("ferias") or {}
+        nome = (tool_result.get("colaborador") or {}).get("nome") or ferias.get("nome") or tool_result.get("term") or "Colaborador"
+        saida = self._format_date_br(ferias.get("data_saida"))
+        retorno = self._format_date_br(ferias.get("data_retorno"))
+        direction = tool_result.get("direction")
+        if direction == "retorno":
+            return f"{nome} volta de ferias em {retorno}.\nSaida: {saida}"
+        if direction == "saida":
+            return f"{nome} sai de ferias em {saida}.\nRetorno: {retorno}"
+        return f"{nome}\nSaida de ferias: {saida}\nRetorno: {retorno}"
+
+    def _format_ferias_list_answer(self, tool_name: str, tool_result: dict[str, Any]) -> str:
+        titles = {
+            "listar_saidas_ferias": "Saidas de ferias",
+            "listar_retornos_ferias": "Retornos de ferias",
+            "listar_ausentes_ferias": "Em ferias",
+        }
+        title = titles.get(tool_name, "Ferias")
+        scope = self._format_ferias_scope(tool_result)
+        qualifiers = []
+        if tool_result.get("department"):
+            qualifiers.append(f"departamento {tool_result['department']}")
+        if tool_result.get("manager"):
+            qualifiers.append(f"gestor {tool_result['manager']}")
+        if tool_result.get("remaining_from"):
+            qualifiers.append(f"somente a partir de {self._format_date_br(tool_result.get('remaining_from'))}")
+        if tool_name == "listar_retornos_ferias" and tool_result.get("saida_periodo_anterior"):
+            qualifiers.append(str(tool_result.get("saida_periodo_anterior")))
+
+        qualifier_suffix = f" | {' | '.join(qualifiers)}" if qualifiers else ""
+        items = tool_result.get("items") or []
+        if not items:
+            return f"{title} {scope}{qualifier_suffix}: nenhum registro encontrado."
+
+        lines = [f"{title} {scope}{qualifier_suffix} ({len(items)} pessoa(s)):"]
+        for item in items[:20]:
+            lines.append(f"- {item.get('nome')} | {item.get('departamento') or '-'}")
+        if len(items) > 20:
+            lines.append(f"... e mais {len(items) - 20} pessoa(s).")
+        return "\n".join(lines)
+
+    def _format_ferias_scope(self, tool_result: dict[str, Any]) -> str:
+        mode = tool_result.get("mode")
+        if mode == "date":
+            return f"em {self._format_date_br(tool_result.get('date'))}"
+        if mode == "week":
+            return f"na semana de {self._format_date_br(tool_result.get('date_from'))} a {self._format_date_br(tool_result.get('date_to'))}"
+        if mode == "range":
+            return f"de {self._format_date_br(tool_result.get('date_from'))} a {self._format_date_br(tool_result.get('date_to'))}"
+        if mode == "month_range":
+            return f"em {int(tool_result.get('month') or 0):02d}/{tool_result.get('year') or '-'}"
+        return "no periodo informado"
+
+    def _format_date_br(self, value: Any) -> str:
+        if hasattr(value, "strftime"):
+            return value.strftime("%d/%m/%Y")
+        if isinstance(value, str) and len(value) >= 10:
+            try:
+                return datetime.fromisoformat(value[:10]).strftime("%d/%m/%Y")
+            except ValueError:
+                return value
+        return str(value or "-")
 
     def answer_tool_result(
         self,
@@ -525,12 +610,43 @@ class LangService:
                 session_key=session_key,
                 tool_name=tool_name,
                 original_text=text,
-                arguments={"query": text},
+                arguments=tool_result.get("pending_arguments") or {"query": text},
             )
             return self._build_tool_answer_result(
                 text=text,
                 tool_result=tool_result,
                 final_answer=tool_result.get("message") or "Confirme a acao para continuar.",
+                user_key=user_key,
+                session_key=session_key,
+                model=model,
+                profile="tool",
+            )
+
+        if tool_result.get("needs_auth"):
+            pending_arguments = {
+                "query": text,
+                "original_text": text,
+                "term": tool_result.get("term") or text,
+                "auth_session_id": tool_result.get("auth_session_id") or "",
+            }
+            if pending_arguments["auth_session_id"]:
+                from apps.docusign.services import DocuSignAuthSessionManager
+                DocuSignAuthSessionManager().attach_resume_context(
+                    pending_arguments["auth_session_id"],
+                    user_key=user_key,
+                    session_key=session_key,
+                )
+            self._store_pending_external_auth(
+                user_key=user_key,
+                session_key=session_key,
+                tool_name=tool_name,
+                original_text=text,
+                arguments=pending_arguments,
+            )
+            return self._build_tool_answer_result(
+                text=text,
+                tool_result=tool_result,
+                final_answer=self._format_docusign_answer(tool_result),
                 user_key=user_key,
                 session_key=session_key,
                 model=model,
@@ -547,13 +663,23 @@ class LangService:
             "consultar_logs_block": self._format_logs_block_answer,
             "gerar_dashboard_ferias": self._format_dashboard_answer,
             "consultar_docusign_termo": self._format_docusign_answer,
+            "consultar_status_entrega_envio_docusign": self._format_status_entrega_envio_docusign_answer,
+            "ler_documento": self._format_documento_answer,
+            "escrever_documento": self._format_documento_answer,
+            "criar_documento": self._format_documento_answer,
+            "gerar_termo_comodato": self._format_documento_answer,
             "registrar_chegada_kanbanize": self._format_message_only_answer,
+            "listar_templates_documento": self._format_documento_answer,
+            "normalizar_ativo": self._format_documento_answer,
             "adiar_alerta_kanbanize": self._format_message_only_answer,
             "consultar_alertas_kanbanize": self._format_alertas_kanbanize_answer,
+            "consultar_aguardando_ativo_kanbanize": self._format_aguardando_ativo_kanbanize_answer,
+            "consultar_entrega_envio_kanbanize": self._format_entrega_envio_kanbanize_answer,
             "sincronizar_planilha": self._format_action_result_answer,
             "executar_verificacao_operacional": self._format_action_result_answer,
             "executar_fila_final_block": self._format_action_result_answer,
             "alterar_status_totvs": self._format_alterar_totvs_answer,
+            "validar_termo_comodato": self._format_documento_answer,
         }
         formatter = formatters.get(tool_name)
         if formatter is None:
@@ -606,206 +732,55 @@ class LangService:
         return result
 
     def _format_capabilities_answer(self, tool_result: dict[str, Any]) -> str:
-        capabilities = tool_result.get("capabilities") or []
-        tool_count = int(tool_result.get("tool_count") or 0)
-        confirmation_tools = tool_result.get("confirmation_tools") or []
-        lines = [f"Posso te ajudar com {tool_count} capacidades organizadas por frentes:"]
-        for group in capabilities:
-            group_name = group.get("name") or "Geral"
-            tools = group.get("tools") or []
-            confirmation_count = int(group.get("requires_confirmation_count") or 0)
-            suffix = ""
-            if confirmation_count:
-                suffix = f" ({confirmation_count} acao(oes) com confirmacao)"
-            lines.append(f"\n{group_name} [{len(tools)}]{suffix}:")
-            for example in (group.get("examples") or [])[:3]:
-                lines.append(f"- {example}")
-        if confirmation_tools:
-            lines.append("")
-            lines.append("Acoes sensiveis pedem confirmacao antes de executar.")
-        lines.append("\nPode escrever natural, sem comando fixo.")
-        return "\n".join(lines)
+        return format_capabilities_answer(tool_result)
 
     def _format_resumo_ferias_answer(self, tool_result: dict[str, Any]) -> str:
-        summary = tool_result.get("summary") or {}
-        department = tool_result.get("department_impact") or {}
-        month = tool_result.get("month")
-        year = tool_result.get("year")
-        lines = [
-            f"Resumo de ferias {month:02d}/{year}:",
-            f"- Total que saiu: {summary.get('total_saiu', 0)}",
-            f"- Ja voltou: {summary.get('ja_voltou', 0)}",
-            f"- Ainda fora: {summary.get('ainda_fora', 0)}",
-        ]
-        labels = department.get("labels") or []
-        values = department.get("values") or []
-        if labels and values:
-            lines.append("")
-            lines.append("Impacto por departamento:")
-            for label, value in list(zip(labels, values))[:5]:
-                lines.append(f"- {label}: {value}")
-        return "\n".join(lines)
+        return format_resumo_ferias_answer(tool_result)
 
     def _format_prever_acoes_block_answer(self, tool_result: dict[str, Any]) -> str:
-        summary = tool_result.get("summary") or {}
-        rows = tool_result.get("rows") or []
-        if tool_result.get("period_type") == "month":
-            title = f"Previsao do block para {tool_result.get('month'):02d}/{tool_result.get('year')}:"
-        else:
-            reference_date = tool_result.get("reference_date")
-            label = reference_date.strftime("%d/%m/%Y") if hasattr(reference_date, "strftime") else "-"
-            title = f"Previsao do block para {label}:"
-        lines = [
-            title,
-            f"- Bloquear: {summary.get('bloquear', 0)}",
-            f"- Desbloquear: {summary.get('desbloquear', 0)}",
-            f"- Ignorar: {summary.get('ignorar', 0)}",
-            f"- Total: {summary.get('total', 0)}",
-        ]
-        if rows:
-            lines.append("")
-            lines.append("Primeiros itens:")
-            for item in rows[:15]:
-                lines.append(
-                    f"- {item.get('acao_prevista')} | {item.get('colaborador')} | {item.get('motivo')}"
-                )
-        return "\n".join(lines)
+        return format_prever_acoes_block_answer(tool_result)
 
     def _format_ultima_sincronizacao_answer(self, tool_result: dict[str, Any]) -> str:
-        sync = tool_result.get("sync")
-        verification = tool_result.get("verification")
-        bloqueados = tool_result.get("bloqueados") or []
-        desbloqueados = tool_result.get("desbloqueados") or []
-        erros = tool_result.get("erros") or []
-        lines = ["Ultima sincronizacao:"]
-        if sync:
-            lines.append(f"- Planilha: {sync.created_at.strftime('%d/%m/%Y %H:%M')}")
-            lines.append(f"- Status sync: {sync.status}")
-            lines.append(f"- Resumo sync: {sync.mensagem or '-'}")
-        else:
-            lines.append("- Planilha: nenhuma sincronizacao encontrada")
-        if verification:
-            lines.append(f"- Verificacao operacional: {verification.started_at.strftime('%d/%m/%Y %H:%M')}")
-            lines.append(f"- Status verificacao: {verification.status}")
-            lines.append(f"- Resumo verificacao: {verification.summary_message or '-'}")
-        else:
-            lines.append("- Verificacao operacional: nenhuma encontrada")
-        lines.append(f"- Bloqueados hoje: {len(bloqueados)}")
-        lines.append(f"- Desbloqueados hoje: {len(desbloqueados)}")
-        if erros:
-            lines.append(f"- Erros: {len(erros)}")
-            for detail in erros[:5]:
-                lines.append(f"  {detail}")
-        else:
-            lines.append("- Erros: nenhum")
-        return "\n".join(lines)
+        return format_ultima_sincronizacao_answer(tool_result)
 
     def _format_fila_final_block_answer(self, tool_result: dict[str, Any]) -> str:
-        if not tool_result.get("run"):
-            return "Nenhuma verificacao operacional encontrada. Rode a verificacao primeiro."
-        summary = tool_result.get("summary") or {}
-        items = tool_result.get("lista_final") or []
-        lines = [
-            "Fila final do block:",
-            f"- Total inicial: {summary.get('inicial_total', 0)}",
-            f"- Total final: {summary.get('final_total', 0)}",
-            f"- Bloquear: {summary.get('final_bloquear', 0)}",
-            f"- Desbloquear: {summary.get('final_desbloquear', 0)}",
-        ]
-        if items:
-            lines.append("")
-            lines.append("Primeiros itens:")
-            for item in items[:20]:
-                lines.append(f"- {item.colaborador_nome} | {item.acao_final}")
-        return "\n".join(lines)
+        return format_fila_final_block_answer(tool_result)
 
     def _format_agenda_tasks_answer(self, tool_result: dict[str, Any]) -> str:
-        items = tool_result.get("items") or []
-        if not items:
-            return "Nenhuma task agendada encontrada."
-        lines = ["Agenda de tasks:"]
-        for item in items[:15]:
-            next_run = item.get("next_run")
-            label = next_run.strftime("%d/%m/%Y %H:%M") if hasattr(next_run, "strftime") else "-"
-            repeats = item.get("repeats")
-            lines.append(
-                f"- {item.get('name')} | proxima: {label} | tipo: {item.get('schedule_type')} | repeats: {repeats}"
-            )
-        return "\n".join(lines)
+        return format_agenda_tasks_answer(tool_result)
 
     def _format_logs_block_answer(self, tool_result: dict[str, Any]) -> str:
-        latest_run = tool_result.get("latest_run")
-        items = tool_result.get("items") or []
-        lines = ["Logs recentes do block:"]
-        if latest_run:
-            lines.append(
-                f"- Ultima verificacao: {latest_run.started_at.strftime('%d/%m/%Y %H:%M')} | status: {latest_run.status}"
-            )
-        for item in items[:10]:
-            when = item.get("executado_em")
-            label = when.strftime("%d/%m/%Y %H:%M") if hasattr(when, "strftime") else "-"
-            lines.append(
-                f"- {label} | {item.get('usuario_ad') or '-'} | {item.get('acao')} | {item.get('resultado')} | {item.get('mensagem') or '-'}"
-            )
-        return "\n".join(lines)
+        return format_logs_block_answer(tool_result)
 
     def _format_dashboard_answer(self, tool_result: dict[str, Any]) -> str:
-        if not tool_result.get("success"):
-            return tool_result.get("message") or "Nao consegui gerar o dashboard."
-        return (
-            f"Dashboard gerado para {tool_result.get('month'):02d}/{tool_result.get('year')}.\n"
-            f"Arquivo: {tool_result.get('file_name')}\n"
-            f"Caminho: {tool_result.get('output_path')}"
-        )
+        return format_dashboard_answer(tool_result)
 
     def _format_docusign_answer(self, tool_result: dict[str, Any]) -> str:
-        status = tool_result.get("status") or "-"
-        message = tool_result.get("message") or "-"
-        downloaded_path = tool_result.get("downloaded_path") or ""
-        lines = [f"DocuSign {tool_result.get('term')}: {status}", message]
-        if downloaded_path:
-            lines.append(f"Arquivo: {downloaded_path}")
-        pending = tool_result.get("pending_signers") or []
-        if pending:
-            lines.append("Pendencias:")
-            for item in pending:
-                lines.append(f"- {item}")
-        return "\n".join(lines)
+        return format_docusign_answer(tool_result)
+
+    def _format_documento_answer(self, tool_result: dict[str, Any]) -> str:
+        return format_documento_answer(tool_result)
 
     def _format_alertas_kanbanize_answer(self, tool_result: dict[str, Any]) -> str:
-        items = tool_result.get("items") or []
-        if not items:
-            return "Nao encontrei alertas ativos no Kanbanize."
-        lines = [f"Alertas ativos do Kanbanize: {len(items)}"]
-        for item in items[:15]:
-            lines.append(
-                f"- Card {item.get('card_id')} | {item.get('card_title')} | {item.get('days_in_column')} dia(s)"
-            )
-        return "\n".join(lines)
+        return format_alertas_kanbanize_answer(tool_result)
+
+    def _format_aguardando_ativo_kanbanize_answer(self, tool_result: dict[str, Any]) -> str:
+        return format_aguardando_ativo_kanbanize_answer(tool_result)
+
+    def _format_entrega_envio_kanbanize_answer(self, tool_result: dict[str, Any]) -> str:
+        return format_entrega_envio_kanbanize_answer(tool_result)
+
+    def _format_status_entrega_envio_docusign_answer(self, tool_result: dict[str, Any]) -> str:
+        return format_status_entrega_envio_docusign_answer(tool_result)
 
     def _format_action_result_answer(self, tool_result: dict[str, Any]) -> str:
-        if not tool_result.get("success"):
-            return tool_result.get("message") or "Acao nao executada."
-        result = tool_result.get("result") or {}
-        lines = ["Acao executada com sucesso."]
-        for key, value in result.items():
-            if isinstance(value, (str, int, float, bool)) or value is None:
-                lines.append(f"- {key}: {value}")
-        return "\n".join(lines)
+        return format_action_result_answer(tool_result)
 
     def _format_alterar_totvs_answer(self, tool_result: dict[str, Any]) -> str:
-        if not tool_result.get("success"):
-            return tool_result.get("message") or "Nao consegui alterar o TOTVS."
-        colaborador = tool_result.get("colaborador") or {}
-        totvs = tool_result.get("totvs") or {}
-        return (
-            f"Totvs - {colaborador.get('nome')}\n"
-            f"STATUS: {totvs.get('status') or '-'}\n"
-            f"USUARIO: {totvs.get('username') or '-'}"
-        )
+        return format_alterar_totvs_answer(tool_result)
 
     def _format_message_only_answer(self, tool_result: dict[str, Any]) -> str:
-        return tool_result.get("message") or ("Acao executada." if tool_result.get("success") else "Acao nao executada.")
+        return format_message_only_answer(tool_result)
 
     def answer_memory_question(
         self,
@@ -869,8 +844,9 @@ class LangService:
             memory_top_k=2,
             doc_top_k=3,
         )
-        docs = rag_context.docs
+        docs = list(rag_context.docs)
         memories = rag_context.memories
+
         if not docs:
             return self._ask_with_optional_context(
                 text=text,
@@ -893,8 +869,9 @@ class LangService:
                     "role": "system",
                     "content": (
                         "Voce esta respondendo perguntas sobre documentacao tecnica local. "
-                        "Responda apenas com base nos trechos fornecidos. "
-                        "Se a resposta nao estiver clara nos trechos, diga isso. "
+                        "Responda apenas com base nos trechos fornecidos abaixo. "
+                        "Se a informacao estiver nos trechos, responda diretamente sem ressalvas. "
+                        "Se a resposta nao estiver nos trechos, diga isso claramente. "
                         "Seja objetivo e pratico. "
                         "No fim, inclua uma linha 'Fontes:' com os nomes das fontes usadas."
                     ),
@@ -909,12 +886,14 @@ class LangService:
                         ),
                     }
                 )
+            # Limita a 5 docs (ChromaDB já vem primeiro por design)
+            top_docs = docs[:5]
             messages.append(
                 {
                     "role": "system",
                     "content": "Trechos encontrados:\n" + "\n".join(
-                        f"- Fonte: {item['source']}\nTrecho: {item['text'][:500]}"
-                        for item in docs
+                        f"- Fonte: {item['source']}\nTrecho: {item['text'][:600]}"
+                        for item in top_docs
                     ),
                 }
             )
@@ -925,9 +904,11 @@ class LangService:
                     messages,
                     model=model,
                     temperature=temperature,
-                    max_tokens=max_tokens,
+                    max_tokens=max_tokens or 260,
+                    enable_thinking=False,
+                    reasoning_effort="none",
                 )
-                text_response = payload["choices"][0]["message"]["content"].strip()
+                text_response = self._message_text(payload)
             except Exception:
                 text_response = self._build_docs_fallback_answer(text, docs)
                 payload = {"model": model or self.client.model, "usage": {}}
@@ -1005,7 +986,9 @@ class LangService:
                 messages,
                 model=model,
                 temperature=temperature,
-                max_tokens=max_tokens,
+                max_tokens=self._default_max_tokens(profile=profile, direct=direct, max_tokens=max_tokens),
+                enable_thinking=self._should_enable_thinking(profile=profile, direct=direct),
+                reasoning_effort=self._reasoning_effort(profile=profile, direct=direct),
             )
         except LMStudioClientError:
             if include_docs:
@@ -1023,7 +1006,7 @@ class LangService:
                 )
             raise
         try:
-            text_response = payload["choices"][0]["message"]["content"].strip()
+            text_response = self._message_text(payload)
         except (KeyError, IndexError, AttributeError, TypeError) as exc:
             raise RuntimeError("Resposta invalida recebida do modelo.") from exc
 
@@ -1049,6 +1032,25 @@ class LangService:
         )
         return result
 
+    def _message_text(self, payload: dict[str, Any]) -> str:
+        message = payload["choices"][0]["message"]
+        return str(message.get("content") or message.get("reasoning_content") or "").strip()
+
+    def _default_max_tokens(self, *, profile: str, direct: bool, max_tokens: int | None) -> int | None:
+        if max_tokens is not None:
+            return max_tokens
+        if direct or profile == "fast":
+            return 140
+        if profile == "thinking":
+            return None
+        return 280
+
+    def _should_enable_thinking(self, *, profile: str, direct: bool) -> bool:
+        return profile == "thinking" and not direct
+
+    def _reasoning_effort(self, *, profile: str, direct: bool) -> str:
+        return "medium" if self._should_enable_thinking(profile=profile, direct=direct) else "none"
+
     def _json_safe(self, value: Any) -> Any:
         if isinstance(value, dict):
             return {str(key): self._json_safe(item) for key, item in value.items()}
@@ -1073,16 +1075,12 @@ class LangService:
         original_text: str,
         candidates: list[dict[str, Any]],
     ) -> None:
-        LangSessionState.objects.update_or_create(
+        self.session_manager.store_pending_confirmation(
             user_key=user_key,
             session_key=session_key,
-            is_active=True,
-            defaults={
-                "pending_tool": tool_name,
-                "pending_arguments_json": {"original_text": original_text},
-                "pending_candidates_json": self._json_safe(candidates),
-                "prompt_text": original_text,
-            },
+            tool_name=tool_name,
+            original_text=original_text,
+            candidates=self._json_safe(candidates),
         )
 
     def _store_pending_action_confirmation(
@@ -1094,16 +1092,66 @@ class LangService:
         original_text: str,
         arguments: dict[str, Any],
     ) -> None:
-        LangSessionState.objects.update_or_create(
+        self.session_manager.store_pending_action_confirmation(
             user_key=user_key,
             session_key=session_key,
-            is_active=True,
-            defaults={
-                "pending_tool": tool_name,
-                "pending_arguments_json": self._json_safe(arguments),
-                "pending_candidates_json": [],
-                "prompt_text": original_text,
-            },
+            tool_name=tool_name,
+            original_text=original_text,
+            arguments=self._json_safe(arguments),
+        )
+
+    def _store_pending_external_auth(
+        self,
+        *,
+        user_key: str,
+        session_key: str,
+        tool_name: str,
+        original_text: str,
+        arguments: dict[str, Any],
+    ) -> None:
+        self.session_manager.store_pending_external_auth(
+            user_key=user_key,
+            session_key=session_key,
+            tool_name=tool_name,
+            original_text=original_text,
+            arguments=self._json_safe(arguments),
+        )
+
+    def resume_external_auth_session(self, *, auth_session_id: str, user_key: str, session_key: str) -> dict[str, Any] | None:
+        state = (
+            LangSessionState.objects.filter(
+                user_key=user_key,
+                session_key=session_key,
+                is_active=True,
+                pending_tool="__external_auth__",
+            )
+            .order_by("-updated_at")
+            .first()
+        )
+        if not state:
+            return None
+
+        pending = dict(state.pending_arguments_json or {})
+        tool_name = str(pending.get("tool_name") or "")
+        tool_arguments = dict(pending.get("tool_arguments") or {})
+        if str(tool_arguments.get("auth_session_id") or "") != auth_session_id:
+            return None
+
+        state.is_active = False
+        state.save(update_fields=["is_active", "updated_at"])
+        tool_arguments.pop("auth_session_id", None)
+        tool_result = self.tool_registry.run(
+            tool_name,
+            tool_arguments,
+            context=ToolContext(user_key=user_key, session_key=session_key),
+        )
+        return self.answer_tool_result(
+            text=state.prompt_text or tool_arguments.get("original_text") or "",
+            tool_name=tool_name,
+            tool_result=tool_result,
+            user_key=user_key,
+            session_key=session_key,
+            model=None,
         )
 
     def _resume_pending_confirmation(
@@ -1124,6 +1172,73 @@ class LangService:
         )
         if not state or not state.pending_tool:
             return None
+
+        if state.pending_tool == "__external_auth__":
+            normalized = " ".join((text or "").strip().lower().split())
+            if normalized in {"nao", "não", "cancelar", "cancela"}:
+                state.is_active = False
+                state.save(update_fields=["is_active", "updated_at"])
+                return self._build_direct_answer_result(
+                    text=state.prompt_text or text,
+                    final_answer="Fluxo de autenticacao cancelado.",
+                    user_key=user_key,
+                    session_key=session_key,
+                    model=None,
+                    route_reason="Autenticacao externa cancelada pelo usuario.",
+                    raw_router_response="",
+                )
+            if normalized not in {"feito", "pronto", "loguei", "ja foi", "já foi"}:
+                return None
+
+            pending = dict(state.pending_arguments_json or {})
+            tool_name = str(pending.get("tool_name") or "")
+            tool_arguments = dict(pending.get("tool_arguments") or {})
+            auth_session_id = str(tool_arguments.pop("auth_session_id", "") or "")
+            if not auth_session_id:
+                state.is_active = False
+                state.save(update_fields=["is_active", "updated_at"])
+                return self._build_direct_answer_result(
+                    text=state.prompt_text or text,
+                    final_answer="Nao encontrei a sessao de autenticacao pendente do DocuSign.",
+                    user_key=user_key,
+                    session_key=session_key,
+                    model=None,
+                    route_reason="Sessao de autenticacao externa sem identificador.",
+                    raw_router_response="",
+                )
+
+            from apps.docusign.services import DocuSignAuthSessionManager
+            try:
+                DocuSignAuthSessionManager().finalize(auth_session_id)
+            except Exception as exc:
+                return self._build_direct_answer_result(
+                    text=state.prompt_text or text,
+                    final_answer=(
+                        "Ainda nao consegui salvar a nova sessao do DocuSign. "
+                        f"Abra o link, conclua o login e responda Feito novamente. Detalhe: {exc}"
+                    ),
+                    user_key=user_key,
+                    session_key=session_key,
+                    model=None,
+                    route_reason="Falha ao finalizar autenticacao externa.",
+                    raw_router_response="",
+                )
+
+            state.is_active = False
+            state.save(update_fields=["is_active", "updated_at"])
+            tool_result = self.tool_registry.run(
+                tool_name,
+                tool_arguments,
+                context=ToolContext(user_key=user_key, session_key=session_key),
+            )
+            return self.answer_tool_result(
+                text=state.prompt_text or text,
+                tool_name=tool_name,
+                tool_result=tool_result,
+                user_key=user_key,
+                session_key=session_key,
+                model=None,
+            )
 
         if not (state.pending_candidates_json or []):
             normalized = " ".join((text or "").strip().lower().split())
@@ -1159,6 +1274,11 @@ class LangService:
                 session_key=session_key,
                 model=None,
             )
+
+        if self._is_new_request_during_confirmation(text=text, pending_tool=state.pending_tool):
+            state.is_active = False
+            state.save(update_fields=["is_active", "updated_at"])
+            return None
 
         candidate = self._match_confirmation_candidate(text, state.pending_candidates_json or [])
         if candidate is None:
@@ -1202,6 +1322,14 @@ class LangService:
             )
         if state.pending_tool == "consultar_ativos_ninja":
             return self.answer_ativos_ninja_question(
+                text=state.prompt_text or text,
+                tool_result=tool_result,
+                user_key=user_key,
+                session_key=session_key,
+                model=None,
+            )
+        if state.pending_tool == "consultar_ferias_colaborador":
+            return self.answer_ferias_question(
                 text=state.prompt_text or text,
                 tool_result=tool_result,
                 user_key=user_key,
@@ -1303,23 +1431,33 @@ class LangService:
         return None
 
     def _match_confirmation_candidate(self, text: str, candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
+        return self.session_manager.match_confirmation_candidate(text, candidates)
+
+    def _is_new_request_during_confirmation(self, *, text: str, pending_tool: str) -> bool:
         normalized = " ".join((text or "").strip().lower().split())
         if not normalized:
-            return None
-        for item in candidates:
-            values = [
-                str(item.get("nome") or "").lower(),
-                str(item.get("email") or "").lower(),
-                str(item.get("login_ad") or "").lower(),
-            ]
-            if any(normalized == value for value in values if value):
-                return item
-        for item in candidates:
-            values = [
-                str(item.get("nome") or "").lower(),
-                str(item.get("email") or "").lower(),
-                str(item.get("login_ad") or "").lower(),
-            ]
-            if any(normalized in value for value in values if value):
-                return item
-        return None
+            return False
+
+        decision = self.intent_router.decide(text)
+        if decision.should_use_tool and decision.tool_name and decision.confidence >= 0.85:
+            return decision.tool_name != pending_tool or "?" in text
+
+        new_request_markers = (
+            "quando ",
+            "quem ",
+            "qual ",
+            "quais ",
+            "como ",
+            "crie ",
+            "criar ",
+            "gere ",
+            "gerar ",
+            "bloquear ",
+            "desbloquear ",
+            "status ",
+            "totvs",
+            "ferias",
+            "férias",
+            "termo",
+        )
+        return "?" in text and any(marker in normalized for marker in new_request_markers)

@@ -106,6 +106,43 @@ class LangKnowledgeChunk(models.Model):
         return f"{self.source}:{self.chunk_index}"
 
 
+class LangKnowledgeDocument(models.Model):
+    STATUS_PENDING = "PENDING"
+    STATUS_PROCESSING = "PROCESSING"
+    STATUS_READY = "READY"
+    STATUS_FAILED = "FAILED"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pendente"),
+        (STATUS_PROCESSING, "Processando"),
+        (STATUS_READY, "Pronto"),
+        (STATUS_FAILED, "Falhou"),
+    )
+
+    title = models.CharField(max_length=255, db_index=True)
+    source_name = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    raw_file_path = models.CharField(max_length=500, blank=True, default="")
+    normalized_source_path = models.CharField(max_length=500, blank=True, default="")
+    source_type = models.CharField(max_length=80, blank=True, default="", db_index=True)
+    uploaded_by = models.CharField(max_length=255, blank=True, default="")
+    checksum = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    chunk_count = models.PositiveIntegerField(default=0)
+    tags_json = models.JSONField(default=list, blank=True)
+    metadata_json = models.JSONField(default=dict, blank=True)
+    error_message = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        db_table = "lang_knowledge_documents"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.title}:{self.status}"
+
+
 class LangInboundMessage(models.Model):
     STATUS_PENDING = "PENDING"
     STATUS_PROCESSING = "PROCESSING"
@@ -113,6 +150,7 @@ class LangInboundMessage(models.Model):
     STATUS_DONE = "DONE"
     STATUS_FAILED = "FAILED"
     STATUS_IGNORED = "IGNORED"
+    STATUS_CANCELLED = "CANCELLED"
     STATUS_CHOICES = (
         (STATUS_PENDING, "Pendente"),
         (STATUS_PROCESSING, "Processando"),
@@ -120,6 +158,7 @@ class LangInboundMessage(models.Model):
         (STATUS_DONE, "Concluida"),
         (STATUS_FAILED, "Falha"),
         (STATUS_IGNORED, "Ignorada"),
+        (STATUS_CANCELLED, "Cancelada"),
     )
 
     channel = models.CharField(max_length=40, default="lang", db_index=True)
@@ -250,3 +289,31 @@ class LangToolAudit(models.Model):
 
     def __str__(self) -> str:
         return f"{self.tool_name}:{self.user_key}:{self.created_at.isoformat()}"
+
+
+class LangDatabaseChangeAudit(models.Model):
+    ACTION_UPDATE = "UPDATE"
+    ACTION_CREATE = "CREATE"
+    ACTION_CHOICES = (
+        (ACTION_UPDATE, "Atualizacao"),
+        (ACTION_CREATE, "Criacao"),
+    )
+
+    user_key = models.CharField(max_length=255, db_index=True)
+    session_key = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    tool_name = models.CharField(max_length=100, db_index=True)
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES, db_index=True)
+    collaborator_id = models.IntegerField(null=True, blank=True, db_index=True)
+    collaborator_name = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    field_name = models.CharField(max_length=100, blank=True, default="", db_index=True)
+    old_value = models.TextField(blank=True, default="")
+    new_value = models.TextField(blank=True, default="")
+    arguments_json = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = "lang_database_change_audits"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.action}:{self.collaborator_name}:{self.field_name or '-'}"

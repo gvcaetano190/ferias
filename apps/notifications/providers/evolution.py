@@ -11,10 +11,11 @@ except ImportError:  # pragma: no cover - protected by requirements
 
 
 class EvolutionWhatsAppProvider(BaseNotificationProvider):
-    def __init__(self, *, endpoint_url: str, api_key: str = "", timeout_seconds: int = 30) -> None:
+    def __init__(self, *, endpoint_url: str, api_key: str = "", timeout_seconds: int = 30, presence_timeout_seconds: int | None = None) -> None:
         self.endpoint_url = (endpoint_url or "").strip()
         self.api_key = (api_key or "").strip()
         self.timeout_seconds = max(int(timeout_seconds or 30), 1)
+        self.presence_timeout_seconds = max(int(presence_timeout_seconds or min(self.timeout_seconds, 3)), 1)
 
     def format_destination(self, raw_destination: str) -> str:
         value = (raw_destination or "").strip()
@@ -153,7 +154,7 @@ class EvolutionWhatsAppProvider(BaseNotificationProvider):
                 presence_url,
                 json=payload,
                 headers=self._headers(),
-                timeout=self.timeout_seconds,
+                timeout=self.presence_timeout_seconds,
             )
         except requests.exceptions.Timeout:
             return ProviderSendResult(success=False, message="Timeout ao enviar presence para Evolution API.")

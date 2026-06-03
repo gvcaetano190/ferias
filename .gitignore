@@ -26,3 +26,15 @@ build/
 !scripts/windows/ControleFeriasPanel.spec
 credenciais.json
 config/credentials/*.json
+
+# Local caches, database and runtime logs
+chroma_db/
+logs/
+last_webhook.json
+data/docusign/browser_profile/
+data/docusign/state.json
+data/lang_outputs/
+data/spreadsheet_sync_cache.json
+integrations/document_word_tools/logs/
+integrations/document_word_tools/saida/
+docker/evolution-homolog/.env

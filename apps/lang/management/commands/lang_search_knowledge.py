@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.lang.knowledge_base import KnowledgeBase
+from apps.lang.rag.knowledge_base import KnowledgeBase
 
 
 class Command(BaseCommand):

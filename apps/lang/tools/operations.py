@@ -1,14 +1,78 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
 from typing import Any
 
-from apps.bot.queries import BotQueryService
+from apps.lang.bot_queries import BotQueryService
 from apps.lang.tools.base import BaseTool, ToolContext, MESES, _normalize_person_text, _parse_month_year, _parse_reference_date, _resolve_collaborator
 from apps.totvs.services import TotvsIntegrationService
 from django.conf import settings
 from django.utils import timezone
+
+
+def _build_custom_field_maps(api) -> tuple[dict[Any, str], dict[Any, str]]:
+    custom_fields_res = api._make_request("customFields")
+    field_names: dict[Any, str] = {}
+    dropdown_fields: set[Any] = set()
+    if custom_fields_res and isinstance(custom_fields_res.get("dados"), list):
+        for cf in custom_fields_res.get("dados"):
+            fid = cf.get("field_id")
+            name = str(cf.get("name") or "").lower()
+            field_names[fid] = name
+            if cf.get("type") == "dropdown" and any(
+                key in name for key in ["processador", "memória", "memoria", "tipo"]
+            ):
+                dropdown_fields.add(fid)
+
+    allowed_values_map: dict[Any, str] = {}
+    for fid in dropdown_fields:
+        av_res = api._make_request(f"customFields/{fid}/allowedValues")
+        if av_res and av_res.get("sucesso"):
+            for av in av_res.get("dados", []):
+                vid = av.get("value_id")
+                val = av.get("value")
+                allowed_values_map[vid] = val
+    return field_names, allowed_values_map
+
+
+def _extract_card_equipment_data(
+    card: dict[str, Any],
+    *,
+    field_names: dict[Any, str],
+    allowed_values_map: dict[Any, str],
+) -> dict[str, str]:
+    extracted: dict[str, str] = {}
+    for field in (card.get("custom_fields") or []):
+        fid = field.get("field_id")
+        fname = field_names.get(fid) or str(field.get("name") or "").lower()
+        val = field.get("display_value") or field.get("value") or ""
+
+        if not val and field.get("values"):
+            first_val = field.get("values")[0]
+            vid = first_val.get("value_id")
+            if vid in allowed_values_map:
+                val = allowed_values_map[vid]
+
+        if "modelo" in fname and "monitor" not in fname:
+            extracted["modelo"] = val
+        elif "processador" in fname:
+            extracted["processador"] = val
+        elif "memória" in fname or "memoria" in fname:
+            extracted["memoria"] = val
+        elif "tipo" in fname and "equipamento" in fname:
+            extracted["tipo"] = val
+        elif "tipo" in fname and not extracted.get("tipo"):
+            extracted["tipo"] = val
+        elif "nome" in fname and "monitor" not in fname:
+            extracted["nome"] = val
+    return extracted
+
+
+def _significant_tokens(value: str) -> list[str]:
+    tokens = re.findall(r"[a-z0-9]+", _normalize_person_text(value))
+    return [token for token in tokens if len(token) >= 3]
 
 
 class PreverAcoesBlockTool(BaseTool):
@@ -98,14 +162,58 @@ class ConsultarLogsBlockTool(BaseTool):
 
 class GerarDashboardFeriasTool(BaseTool):
     name = "gerar_dashboard_ferias"
-    description = "Gera o dashboard de ferias e retorna o caminho do arquivo pronto."
+    description = "Gera o dashboard ou relatorio de ferias. Extraia e informe os argumentos numericos 'month' e 'year' com base na data de hoje e no pedido do usuario (ex: mes passado)."
     capability_group = "Relatorios"
-    capability_examples = ["dashboard abril", "manda dashboard"]
+    capability_examples = ["dashboard abril", "manda dashboard", "quero um relatorio"]
 
     def run(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         from apps.reports.screenshot import DashboardScreenshotService
-        raw = str(arguments.get("period") or arguments.get("query") or arguments.get("original_text") or "")
-        month, year = _parse_month_year(raw)
+        month = arguments.get("month")
+        year = arguments.get("year")
+        
+        if not month or not year:
+            raw = str(arguments.get("period") or arguments.get("query") or arguments.get("original_text") or "")
+            try:
+                from integrations.lmstudio.client import LMStudioClient
+                from datetime import date
+                import json
+                
+                hoje = date.today()
+                prompt = f'Hoje é {hoje}. O usuario disse: "{raw}". Extraia o mes e ano referentes ao pedido. Responda SOMENTE em JSON valido: {{"month": 4, "year": 2026}}. Sem nenhum outro texto.'
+                response = LMStudioClient().chat_with_options(
+                    [{"role": "user", "content": prompt}],
+                    temperature=0.0,
+                    max_tokens=60,
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "dashboard_period",
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "month": {"type": "integer"},
+                                    "year": {"type": "integer"},
+                                },
+                                "required": ["month", "year"],
+                            },
+                        },
+                    },
+                    enable_thinking=False,
+                    reasoning_effort="none",
+                )
+                message = response["choices"][0]["message"]
+                result_text = str(message.get("content") or message.get("reasoning_content") or "").strip()
+                # Remove possible markdown ticks
+                result_text = result_text.replace("```json", "").replace("```", "").strip()
+                data = json.loads(result_text)
+                month = data.get("month")
+                year = data.get("year")
+            except Exception:
+                month, year = _parse_month_year(raw)
+                
+        month = int(month) if month else None
+        year = int(year) if year else None
+        
         try:
             image_bytes = DashboardScreenshotService().generate(month=month, year=year)
         except Exception as exc:
@@ -126,9 +234,10 @@ class ConsultarDocuSignTermoTool(BaseTool):
     def run(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         from apps.docusign.services import DocuSignService, DocuSignTermRouter
         raw = str(arguments.get("term") or arguments.get("query") or arguments.get("original_text") or "")
-        term = DocuSignTermRouter.extract_term(raw) or raw.strip().upper()
+        term = DocuSignTermRouter.extract_term(raw) or self._extract_term(raw)
         try:
-            result = DocuSignService().process_term(term)
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                result = executor.submit(DocuSignService().process_term, term).result()
         except Exception as exc:
             return {"tool": self.name, "success": False, "term": term, "status": "error", "message": f"DocuSign indisponivel ou nao configurado: {exc}", "pending_signers": [], "downloaded_file": "", "downloaded_path": ""}
         return {
@@ -140,7 +249,34 @@ class ConsultarDocuSignTermoTool(BaseTool):
             "pending_signers": result.pending_signers or [],
             "downloaded_file": result.downloaded_file,
             "downloaded_path": str(result.downloaded_path) if result.downloaded_path else "",
+            "needs_auth": result.needs_auth,
+            "auth_url": result.auth_url or "",
+            "auth_session_id": result.auth_session_id or "",
         }
+
+    def _extract_term(self, raw: str) -> str:
+        value = (raw or "").strip()
+        if not value:
+            return ""
+        patterns = [
+            r"^o\s+",
+            r"^a\s+",
+            r"^termo\s+do\s+",
+            r"^termo\s+da\s+",
+            r"^docusign\s+do\s+",
+            r"^docusign\s+da\s+",
+            r"\s+tem\s+termo\??$",
+            r"\s+possui\s+termo\??$",
+            r"\s+tem\s+docusign\??$",
+            r"\s+possui\s+docusign\??$",
+            r"\s+assinou\s+termo\??$",
+            r"\s+tem\s+documento\??$",
+            r"\?$",
+        ]
+        normalized = value
+        for pattern in patterns:
+            normalized = re.sub(pattern, " ", normalized, flags=re.IGNORECASE).strip()
+        return " ".join(normalized.split())
 
 
 class RegistrarChegadaKanbanizeTool(BaseTool):
@@ -153,9 +289,10 @@ class RegistrarChegadaKanbanizeTool(BaseTool):
     def run(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         from apps.kanbanize.services import KanbanizeArrivalCommandService
         raw = str(arguments.get("term") or arguments.get("query") or arguments.get("original_text") or "")
+        term = re.sub(r"^\s*chegou\s+", "", raw, flags=re.IGNORECASE).strip()
         if not arguments.get("confirmed"):
-            return {"tool": self.name, "success": False, "needs_confirmation": True, "confirmation_kind": "action", "message": f"Confirma mover o card '{raw.strip()}' no Kanbanize para Done?", "action_summary": {"term": raw.strip(), "action": "move_card_done"}}
-        result = KanbanizeArrivalCommandService().execute(raw)
+            return {"tool": self.name, "success": False, "needs_confirmation": True, "confirmation_kind": "action", "message": f"Confirma mover o card '{term}' no Kanbanize para Done?", "action_summary": {"term": term, "action": "move_card_done"}}
+        result = KanbanizeArrivalCommandService().execute(term)
         return {"tool": self.name, "success": result.success, "message": result.message, "mentioned": result.mentioned or []}
 
 
@@ -198,6 +335,422 @@ class ConsultarAlertasKanbanizeTool(BaseTool):
                 "updated_at": state.updated_at,
             })
         return {"tool": self.name, "success": True, "items": items, "count": len(items)}
+
+
+class ConsultarAguardandoAtivoKanbanizeTool(BaseTool):
+    name = "consultar_aguardando_ativo_kanbanize"
+    description = "Lista todas as maquinas aguardando ativo no desligamento (Kanbanize)."
+    capability_group = "Operacao"
+    capability_examples = ["quantas maquinas estao voltando", "aguardando ativo kanbanize"]
+
+    def run(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        from apps.core.models import OperationalSettings
+        from apps.kanbanize.client import KanbanizeAPI
+        from apps.kanbanize.services import KanbanizeArrivalCommandService, KanbanizeOverdueReturnAlertService
+        from django.utils import timezone
+        
+        settings = OperationalSettings.get_solo()
+        if not settings.kanbanize_base_url or not settings.kanbanize_api_key or not settings.kanbanize_board_id:
+            return {"tool": self.name, "success": False, "message": "Kanbanize nao configurado no Admin."}
+        
+        board_id = settings.kanbanize_board_id
+        api = KanbanizeAPI(settings.kanbanize_base_url, settings.kanbanize_api_key)
+        
+        service = KanbanizeArrivalCommandService()
+        alert_service = KanbanizeOverdueReturnAlertService()
+        resolved_flow = service._resolve_flow(api=api, board_id=board_id)
+        
+        workflow_id = resolved_flow.get("workflow_id")
+        source_column_id = resolved_flow.get("source_column_id")
+        
+        if not workflow_id or not source_column_id:
+            return {"tool": self.name, "success": False, "message": "Nao encontrei workflow Desligamento ou coluna Aguardando Ativo no Kanbanize."}
+            
+        result = api.buscar_cards_completos_paralelo(
+            board_ids=[board_id],
+            workflow_ids=[workflow_id],
+            column_ids=[source_column_id],
+            per_page=200,
+            sem_detalhes=False
+        )
+        
+        if not result.get("sucesso"):
+            return {"tool": self.name, "success": False, "message": f"Erro na API Kanbanize: {result.get('mensagem')}"}
+            
+        field_names, allowed_values_map = _build_custom_field_maps(api)
+
+        cards = result.get("dados") or []
+        items = []
+        for card in cards:
+            extracted = _extract_card_equipment_data(
+                card,
+                field_names=field_names,
+                allowed_values_map=allowed_values_map,
+            )
+            
+            person_name = extracted.get("nome") or alert_service._extract_person_name(card, settings.kanbanize_person_name_field_id)
+            
+            created_at_raw = card.get("in_current_position_since") or card.get("created_at")
+            created_at = alert_service._parse_position_since(created_at_raw)
+            days_in_column = max((timezone.now() - created_at).days, 0) if created_at else 0
+                    
+            items.append({
+                "card_title": card.get("title") or f"Card {card.get('card_id')}",
+                "modelo": extracted.get("modelo") or "N/A",
+                "processador": extracted.get("processador") or "N/A",
+                "memoria": extracted.get("memoria") or "N/A",
+                "tipo": extracted.get("tipo") or "N/A",
+                "nome_colaborador": person_name,
+                "dias_aguardando": days_in_column
+            })
+            
+        return {"tool": self.name, "success": True, "items": items, "count": len(items)}
+
+
+class ConsultarEntregaEnvioKanbanizeTool(BaseTool):
+    name = "consultar_entrega_envio_kanbanize"
+    description = "Lista os cards de Entrega / Envio nas colunas Na Logistica, Aguardando Retirar (Presencial) e Recebido pelo Colaborador."
+    capability_group = "Operacao"
+    capability_examples = [
+        "quais cards estao na logistica",
+        "entrega envio presencial",
+        "recebido pelo colaborador",
+    ]
+
+    COLUMN_ALIASES = {
+        "Na Logistica": ("na logistica", "na logística", "logistica", "logística"),
+        "Aguardando Retirar (Presencial)": (
+            "aguardando retirar",
+            "aguardando presencial",
+            "presencial",
+            "retirar presencial",
+        ),
+        "Recebido pelo Colaborador": (
+            "recebido pelo colaborador",
+            "recebido",
+            "colaborador recebeu",
+        ),
+    }
+
+    def run(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        from apps.core.models import OperationalSettings
+        from apps.kanbanize.client import KanbanizeAPI
+        from apps.kanbanize.services import (
+            KanbanizeDeliveryBoardService,
+            KanbanizeOverdueReturnAlertService,
+        )
+
+        settings = OperationalSettings.get_solo()
+        if not settings.kanbanize_base_url or not settings.kanbanize_api_key or not settings.kanbanize_board_id:
+            return {"tool": self.name, "success": False, "message": "Kanbanize nao configurado no Admin."}
+
+        raw_query = str(arguments.get("query") or arguments.get("original_text") or "")
+        selected_columns = self._select_columns(raw_query)
+
+        board_id = settings.kanbanize_board_id
+        api = KanbanizeAPI(settings.kanbanize_base_url, settings.kanbanize_api_key)
+        service = KanbanizeDeliveryBoardService()
+        result = service.list_cards(
+            api=api,
+            board_id=board_id,
+            column_names=selected_columns,
+        )
+        if not result.get("success"):
+            return {"tool": self.name, "success": False, "message": result.get("message")}
+
+        field_names, allowed_values_map = _build_custom_field_maps(api)
+        alert_service = KanbanizeOverdueReturnAlertService()
+
+        columns = []
+        total_cards = 0
+        for column in result.get("columns") or []:
+            items = []
+            for card in column.get("cards") or []:
+                extracted = _extract_card_equipment_data(
+                    card,
+                    field_names=field_names,
+                    allowed_values_map=allowed_values_map,
+                )
+                person_name = extracted.get("nome") or alert_service._extract_person_name(
+                    card,
+                    settings.kanbanize_person_name_field_id,
+                )
+                created_at_raw = card.get("in_current_position_since") or card.get("created_at")
+                created_at = alert_service._parse_position_since(created_at_raw)
+                days_in_column = max((timezone.now() - created_at).days, 0) if created_at else 0
+                items.append(
+                    {
+                        "card_id": card.get("card_id"),
+                        "card_title": card.get("title") or f"Card {card.get('card_id')}",
+                        "column_name": column.get("name"),
+                        "nome_colaborador": person_name,
+                        "modelo": extracted.get("modelo") or "N/A",
+                        "processador": extracted.get("processador") or "N/A",
+                        "memoria": extracted.get("memoria") or "N/A",
+                        "tipo": extracted.get("tipo") or "N/A",
+                        "dias_na_coluna": days_in_column,
+                    }
+                )
+
+            total_cards += len(items)
+            columns.append(
+                {
+                    "name": column.get("name"),
+                    "column_id": column.get("column_id"),
+                    "items": sorted(items, key=lambda item: str(item.get("card_title") or "")),
+                    "count": len(items),
+                }
+            )
+
+        return {
+            "tool": self.name,
+            "success": True,
+            "workflow_name": result.get("workflow_name"),
+            "workflow_id": result.get("workflow_id"),
+            "columns": columns,
+            "count": total_cards,
+        }
+
+    def _select_columns(self, raw_query: str) -> list[str]:
+        normalized = _normalize_person_text(raw_query)
+        selected = []
+        for column_name, aliases in self.COLUMN_ALIASES.items():
+            if any(alias in normalized for alias in aliases):
+                selected.append(column_name)
+        return selected or list(self.COLUMN_ALIASES.keys())
+
+
+class ConsultarStatusEntregaEnvioDocuSignTool(BaseTool):
+    name = "consultar_status_entrega_envio_docusign"
+    description = "Consulta o status do DocuSign para os cards de Entrega / Envio e valida nome e maquina do card."
+    capability_group = "Documentos"
+    capability_examples = [
+        "consultar status dos termos das 3 colunas",
+        "verificar docusign na logistica e recebido pelo colaborador",
+    ]
+
+    def run(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        from apps.core.models import OperationalSettings
+        from apps.docusign.services import DocuSignService
+        from apps.kanbanize.client import KanbanizeAPI
+        from apps.kanbanize.services import KanbanizeDeliveryBoardService, KanbanizeOverdueReturnAlertService
+
+        settings = OperationalSettings.get_solo()
+        if not settings.kanbanize_base_url or not settings.kanbanize_api_key or not settings.kanbanize_board_id:
+            return {"tool": self.name, "success": False, "message": "Kanbanize nao configurado no Admin."}
+
+        raw_query = str(arguments.get("query") or arguments.get("original_text") or "")
+        selected_columns = ConsultarEntregaEnvioKanbanizeTool()._select_columns(raw_query)
+        board_id = settings.kanbanize_board_id
+        api = KanbanizeAPI(settings.kanbanize_base_url, settings.kanbanize_api_key)
+        board_result = KanbanizeDeliveryBoardService().list_cards(
+            api=api,
+            board_id=board_id,
+            column_names=selected_columns,
+        )
+        if not board_result.get("success"):
+            return {"tool": self.name, "success": False, "message": board_result.get("message")}
+
+        field_names, allowed_values_map = _build_custom_field_maps(api)
+        alert_service = KanbanizeOverdueReturnAlertService()
+        cards: list[dict[str, Any]] = []
+        search_requests: list[dict[str, Any]] = []
+
+        for column in board_result.get("columns") or []:
+            for card in column.get("cards") or []:
+                extracted = _extract_card_equipment_data(
+                    card,
+                    field_names=field_names,
+                    allowed_values_map=allowed_values_map,
+                )
+                card_info = {
+                    "card_id": card.get("card_id"),
+                    "card_title": card.get("title") or f"Card {card.get('card_id')}",
+                    "column_name": column.get("name"),
+                    "nome_colaborador": extracted.get("nome")
+                    or alert_service._extract_person_name(card, settings.kanbanize_person_name_field_id),
+                    "modelo": extracted.get("modelo") or "N/A",
+                    "processador": extracted.get("processador") or "N/A",
+                    "memoria": extracted.get("memoria") or "N/A",
+                    "tipo": extracted.get("tipo") or "N/A",
+                }
+                card_index = len(cards)
+                cards.append(card_info)
+                for candidate in self._build_search_candidates(card_info):
+                    search_requests.append(
+                        {
+                            "card_index": card_index,
+                            "term": candidate,
+                        }
+                    )
+
+        if not search_requests:
+            return {
+                "tool": self.name,
+                "success": True,
+                "columns": [],
+                "count": 0,
+                "message": "Nao encontrei cards nas colunas selecionadas.",
+            }
+
+        try:
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                search_results = executor.submit(
+                    lambda: DocuSignService().process_terms(
+                        [item["term"] for item in search_requests],
+                        download_completed=False,
+                    )
+                ).result()
+        except Exception as exc:
+            return {
+                "tool": self.name,
+                "success": False,
+                "message": f"DocuSign indisponivel ou nao configurado: {exc}",
+            }
+
+        grouped_matches: dict[int, list[dict[str, Any]]] = {}
+        needs_auth_payload: dict[str, Any] | None = None
+        for request, result in zip(search_requests, search_results):
+            grouped_matches.setdefault(request["card_index"], []).append(
+                {"term": request["term"], "result": result}
+            )
+            if getattr(result, "needs_auth", False) and needs_auth_payload is None:
+                needs_auth_payload = {
+                    "needs_auth": True,
+                    "auth_url": result.auth_url or "",
+                    "auth_session_id": result.auth_session_id or "",
+                    "message": result.message,
+                }
+
+        columns_map: dict[str, list[dict[str, Any]]] = {
+            column.get("name"): [] for column in board_result.get("columns") or []
+        }
+        status_summary = {"completed": 0, "pending": 0, "not_found": 0, "mismatch": 0, "unknown": 0}
+
+        for index, card in enumerate(cards):
+            resolved = self._resolve_best_docusign_match(card, grouped_matches.get(index, []))
+            status_summary[resolved["status"]] = status_summary.get(resolved["status"], 0) + 1
+            columns_map.setdefault(card["column_name"], []).append({**card, **resolved})
+
+        columns = []
+        for column in board_result.get("columns") or []:
+            items = columns_map.get(column.get("name"), [])
+            columns.append(
+                {
+                    "name": column.get("name"),
+                    "column_id": column.get("column_id"),
+                    "items": items,
+                    "count": len(items),
+                }
+            )
+
+        payload = {
+            "tool": self.name,
+            "success": True,
+            "workflow_name": board_result.get("workflow_name"),
+            "workflow_id": board_result.get("workflow_id"),
+            "columns": columns,
+            "count": len(cards),
+            "summary": status_summary,
+        }
+        if needs_auth_payload:
+            payload.update(needs_auth_payload)
+        return payload
+
+    def _build_search_candidates(self, card: dict[str, Any]) -> list[str]:
+        candidates: list[str] = []
+        title = str(card.get("card_title") or "").strip()
+        name = str(card.get("nome_colaborador") or "").strip()
+        model = str(card.get("modelo") or "").strip()
+
+        code_match = re.search(r"\b(printi\d+)\b", title, re.IGNORECASE)
+        if code_match:
+            candidates.append(code_match.group(1).upper())
+        if title:
+            candidates.append(title)
+        if name:
+            candidates.append(name)
+        if name and model and model.upper() != "N/A":
+            candidates.append(f"{name} {model}")
+
+        deduped = []
+        seen = set()
+        for candidate in candidates:
+            key = candidate.strip().lower()
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            deduped.append(candidate.strip())
+        return deduped
+
+    def _resolve_best_docusign_match(self, card: dict[str, Any], matches: list[dict[str, Any]]) -> dict[str, Any]:
+        valid_statuses = {"completed", "pending", "unknown"}
+        valid_match = None
+        first_found = None
+        for match in matches:
+            result = match.get("result")
+            if result.status not in valid_statuses:
+                continue
+            first_found = first_found or match
+            if self._row_matches_card(card, getattr(result, "matched_row_text", "") or ""):
+                valid_match = match
+                break
+
+        if valid_match:
+            result = valid_match["result"]
+            return {
+                "status": result.status,
+                "searched_term": valid_match["term"],
+                "docusign_message": result.message,
+                "pending_signers": result.pending_signers or [],
+                "matched_row_text": result.matched_row_text or "",
+                "validated_match": True,
+            }
+
+        if first_found:
+            result = first_found["result"]
+            return {
+                "status": "mismatch",
+                "searched_term": first_found["term"],
+                "docusign_message": (
+                    "Encontrei um documento no DocuSign, mas ele nao bateu com nome e maquina do card."
+                ),
+                "pending_signers": result.pending_signers or [],
+                "matched_row_text": result.matched_row_text or "",
+                "validated_match": False,
+            }
+
+        last_result = matches[-1]["result"] if matches else None
+        return {
+            "status": "not_found",
+            "searched_term": matches[0]["term"] if matches else "",
+            "docusign_message": last_result.message if last_result else "Nao encontrei documento no DocuSign para este card.",
+            "pending_signers": [],
+            "matched_row_text": getattr(last_result, "matched_row_text", "") if last_result else "",
+            "validated_match": False,
+        }
+
+    def _row_matches_card(self, card: dict[str, Any], row_text: str) -> bool:
+        normalized_row = _normalize_person_text(row_text)
+        if not normalized_row:
+            return False
+
+        title = str(card.get("card_title") or "")
+        name = str(card.get("nome_colaborador") or "")
+        model = str(card.get("modelo") or "")
+
+        code_match = re.search(r"\b(printi\d+)\b", title, re.IGNORECASE)
+        machine_ok = False
+        if code_match:
+            machine_ok = code_match.group(1).lower() in normalized_row
+        else:
+            machine_tokens = _significant_tokens(f"{title} {model}")
+            machine_ok = any(token in normalized_row for token in machine_tokens[:5])
+
+        name_tokens = _significant_tokens(name)
+        name_hits = sum(1 for token in name_tokens if token in normalized_row)
+        name_ok = name_hits >= 2 or (name and _normalize_person_text(name) in normalized_row)
+        return machine_ok and name_ok
 
 
 class SincronizarPlanilhaTool(BaseTool):
